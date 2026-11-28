@@ -82,19 +82,22 @@ const perPlayerFields = ['scores', 'rotations', 'colors', ...countKinds, 'identi
 
 // ---- Generators ---------------------------------------------------------------------------------------------------
 
+// Records with a plain prototype, as JSON.parse makes them. fast-check 4 also makes null-prototype objects, which a
+// saved game never holds and a strict deepEqual against a loaded save tells apart.
+const record = model => fc.record(model, { noNullPrototype: true });
 const count = fc.integer({ min: 0, max: maxCount });
 const seat = n => fc.option(fc.nat(n - 1), { nil: null });
 const rowOf = (arb, n) => fc.array(arb, { minLength: n, maxLength: n });
-const boolRecord = keys => fc.record(Object.fromEntries(keys.map(k => [k, fc.boolean()])));
+const boolRecord = keys => record(Object.fromEntries(keys.map(k => [k, fc.boolean()])));
 const identity = fc.subarray(['W', 'U', 'B', 'R', 'G']).map(a => a.join(''));
 // Rounds near both ends, where the limits are, as well as anywhere between.
 const round = fc.oneof(fc.integer({ min: 1, max: maxRound }), fc.constantFrom(1, 2, maxRound - 1, maxRound));
 
 // One roll in the dice ledger: a die or the coin (2), a result on it, and when, in Unix seconds.
-const rollArb = fc.constantFrom(...diceChoices).chain(d => fc.record({ d: fc.constant(d), r: fc.integer({ min: 1, max: d }), t: fc.integer({ min: 0, max: 2 ** 32 }) }));
+const rollArb = fc.constantFrom(...diceChoices).chain(d => record({ d: fc.constant(d), r: fc.integer({ min: 1, max: d }), t: fc.integer({ min: 0, max: 2 ** 32 }) }));
 
 // A valid Game, field by field, for a given player count.
-const gameOf = n => fc.record({
+const gameOf = n => record({
   startingLife: fc.integer({ min: 1, max: maxStartingLife }),
   scores: rowOf(fc.integer({ min: -50, max: 200 }), n),
   rotations: rowOf(fc.nat(3), n),
@@ -104,7 +107,7 @@ const gameOf = n => fc.record({
   counters: boolRecord(trackers),
   ...Object.fromEntries(countKinds.map(k => [k, rowOf(count, n)])),
   identities: rowOf(identity, n),
-  identity: fc.record({ show: boolRecord(identityParts), background: fc.constantFrom(...identityBackgrounds), version: fc.constant(identitySettingsVersion) }),
+  identity: record({ show: boolRecord(identityParts), background: fc.constantFrom(...identityBackgrounds), version: fc.constant(identitySettingsVersion) }),
   commanderDamage: rowOf(rowOf(count, n), n).map(m => m.map((row, d) => row.map((v, a) => (a === d ? 0 : v)))),
   manaPool: fc.boolean(),
   autoEmpty: fc.boolean(),
@@ -112,7 +115,7 @@ const gameOf = n => fc.record({
   treasure: rowOf(count, n),
   keepMana: rowOf(fc.boolean(), n),
   turns: fc.constantFrom(...turnModes),
-  turn: fc.record({ first: seat(n), active: seat(n), round }),
+  turn: record({ first: seat(n), active: seat(n), round }),
   tileColours: fc.constantFrom(...tileSetOrder),
   shuffleColours: fc.boolean(),
   badgeSize: fc.constantFrom(...badgeSizeOrder),
@@ -122,7 +125,7 @@ const gameOf = n => fc.record({
   reminders: boolRecord(reminderKinds),
   trackTab: fc.constantFrom(...trackTabKinds),
   history: fc.constant(0).map(() => emptyHistory()),
-  dice: fc.record({ sides: fc.constantFrom(...diceChoices), rolls: fc.array(rollArb, { maxLength: diceLedgerCap }) }),
+  dice: record({ sides: fc.constantFrom(...diceChoices), rolls: fc.array(rollArb, { maxLength: diceLedgerCap }) }),
 });
 
 // ---- Actions on the board, for the history's properties ----------------------------------------------------------
@@ -131,7 +134,7 @@ const gameOf = n => fc.record({
 // count: a life change, a counter, commander damage (with its handoffs), a mana count, a designation, a turn step that
 // empties the pools nobody keeps, a new game (with a new count, sometimes), an identity, a seat's rotation and a colour
 // swap, a Treasure count, or a Keep toggle.
-const actionArb = fc.record({ kind: fc.nat(11), a: fc.nat(30), b: fc.nat(30), c: fc.integer({ min: -12, max: 12 }) });
+const actionArb = record({ kind: fc.nat(11), a: fc.nat(30), b: fc.nat(30), c: fc.integer({ min: -12, max: 12 }) });
 const clamp = v => Math.min(maxCount, Math.max(0, v));
 function act(g, { kind, a, b, c }) {
   const n = g.scores.length;
@@ -512,7 +515,7 @@ function tap(game, stack, step) {
   if (edit) stack.push(applyNewEdit(game, edit));
 }
 
-const stepArb = fc.record({
+const stepArb = record({
   kind: fc.constantFrom(...countKinds, 'mana', 'damage', 'designation'),
   index: fc.nat(5), other: fc.nat(11), delta: fc.constantFrom(1, -1, 1, 1),
 });
@@ -631,7 +634,7 @@ test('node: a step only restores its own cells, so a change that isn\'t a step s
 // Merging a burst (§6.2a): the merged step is the burst's net change, which is the change from its first tap's before
 // to its last tap's after, and a burst whose net change is nothing leaves no step.
 test('node: merging taps preserves the net change, and a net-zero burst leaves no step', () => {
-  const tapArb = fc.record({ delta: fc.integer({ min: -3, max: 3 }), damage: fc.boolean(), attacker: fc.nat(5) });
+  const tapArb = record({ delta: fc.integer({ min: -3, max: 3 }), damage: fc.boolean(), attacker: fc.nat(5) });
   fc.assert(fc.property(editGame, fc.array(tapArb, { minLength: 1, maxLength: 25 }), (g, taps) => {
     const n = g.scores.length;
     const start = boardOf(g);

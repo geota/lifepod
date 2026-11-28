@@ -76,7 +76,7 @@ test('node: malformed queries are mended or dropped, with a note, never a throw'
 const pieces = ['t:', 'o:', 'c>=', 'mv<', '!', '-', '(', ')', '"', '“', '’', '/', '\\', 'or', 'OR', 'and', ' ', '{T}', '~', 'elf', 'x', ':', '=', 'not:', 'is:', 'e:', '\n'];
 const soup = fc.array(fc.constantFrom(...pieces), { maxLength: 24 }).map(parts => parts.join(''));
 test('node: the parser never throws, and its notes lie inside the query', () => {
-  for (const source of [fc.string(), fc.fullUnicodeString(), soup]) {
+  for (const source of [fc.string(), fc.string({ unit: 'binary' }), soup]) {
     fc.assert(fc.property(source, (query) => {
       const { ast, notes } = parseQuery(query);
       assert.ok(ast === null || typeof ast === 'object');
@@ -93,7 +93,7 @@ test('node: printing a parsed query and parsing it again gives the same tree', (
 });
 
 // Trees as the parser makes them: no AND inside AND, no OR inside OR, no double NOT, and no group of one.
-const word = fc.stringOf(fc.constantFrom(...'abcdefghij'), { minLength: 1, maxLength: 6 }).filter(value => !/^(or|and)$/.test(value));
+const word = fc.string({ unit: fc.constantFrom(...'abcdefghij'), minLength: 1, maxLength: 6 }).filter(value => !/^(or|and)$/.test(value));
 const phrase = fc.array(fc.constantFrom('draw', 'or', 'a', '(card)', 'it\'s', '-x', 'c:r'), { minLength: 1, maxLength: 4 }).map(parts => parts.join(' '));
 const leaf = fc.oneof(
   word.map(value => ({ k: 'name', value })),

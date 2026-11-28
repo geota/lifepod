@@ -162,7 +162,7 @@ export function parseQuery(input) {
       pos += head[0].length;
       const op = head[2];
       const key = keywords[keyword];
-      let value = '';
+      let value;
       let isQuoted = false;
       let isPattern = false;
       if (text[pos] === '"') {

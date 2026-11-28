@@ -72,7 +72,7 @@ function reference(a, b) {
   return d[a.length][b.length];
 }
 test('node: the edit distance agrees with a reference, and stops past its limit', () => {
-  const word = fc.stringOf(fc.constantFrom(...'abcde '), { maxLength: 12 });
+  const word = fc.string({ unit: fc.constantFrom(...'abcde '), maxLength: 12 });
   fc.assert(fc.property(word, word, fc.integer({ min: 0, max: 5 }), (a, b, limit) => {
     const exact = reference(a, b);
     const found = distance(a, b, limit);
