@@ -1,0 +1,33 @@
+# Dependabot version updates (docs/DEVELOPING.md, "GitHub Actions"). Alerts and security updates are turned on in the
+# repository's settings, not here.
+#
+# Dependabot sees only package.json and the actions in .github/workflows/. The Android toolchain is pinned by hand and
+# updated by hand: Kotlin, ktlint and bundletool (each download with its sha256) in the Android job of ci.yml, the
+# Android SDK packages (platform, build-tools and cmdline-tools) in that job's install step and as the defaults in
+# android/build.sh, android/check-bridge.sh and android/lint.sh, and ktlint again in package.json's lint:kotlin.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # The devDependencies are exact pins; keep them exact.
+    versioning-strategy: increase
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: deps
+    # Minor and patch updates in one pull request; each major in its own, since a major can need code changes.
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: deps
+    groups:
+      github-actions:
+        patterns: ['*']

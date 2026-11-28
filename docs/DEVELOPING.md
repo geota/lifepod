@@ -55,6 +55,8 @@ Open `ios/LifePod.xcodeproj` in Xcode and run the **LifePod** target on a simula
 
 A version tag such as `v0.1.0-alpha.1` publishes a GitHub prerelease with the signed APK, uploads the App Bundle to Google Play once its secrets are set, and uploads the iOS app to TestFlight once the App Store Connect key is set. [RELEASING.md](../RELEASING.md) has the commands for creating the keys and secrets.
 
+Dependabot ([.github/dependabot.yml](../.github/dependabot.yml)) opens weekly pull requests for the npm packages (minor and patch updates together, each major on its own, pins kept exact) and for the actions, pinned by commit SHA. It can't see the Android toolchain: Kotlin, ktlint and bundletool in ci.yml (each with its sha256) and the Android SDK packages in ci.yml and the defaults in `android/*.sh` are updated by hand.
+
 ## Images
 
 - `npm run screenshots:readme` renders the README's screenshots into `screenshots/readme/` from the real app (`scripts/readme-screenshots.mjs`). Name files to render just those: `npm run screenshots:readme -- turn.png`.
