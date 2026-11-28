@@ -9,8 +9,8 @@ if [[ -z "$sdk" ]]; then
     exit 1
 fi
 lint="$sdk/cmdline-tools/${LIFE_POD_CMDLINE_TOOLS:-23.0}/bin/lint"
-if [[ ! -x "$lint" || ! -f "$sdk/platforms/android-36/android.jar" ]]; then
-    echo 'Install Android SDK Command-line Tools 23.0 and Android SDK Platform 36.' >&2
+if [[ ! -x "$lint" || ! -f "$sdk/platforms/android-37.0/android.jar" ]]; then
+    echo 'Install Android SDK Command-line Tools 23.0 and Android SDK Platform 37.' >&2
     exit 1
 fi
 if ! kotlin_compiler=$(command -v kotlinc); then
@@ -24,7 +24,7 @@ mkdir -p "$output"
 project="$output/lint-project.xml"
 {
     echo '<project>'
-    echo '  <module name="lifepod" android="true" library="false" compile-sdk-version="36">'
+    echo '  <module name="lifepod" android="true" library="false" compile-sdk-version="37">'
     echo "    <manifest file=\"$android_dir/AndroidManifest.xml\" />"
     find "$android_dir/src" -name '*.kt' | sort | sed 's|.*|    <src file="&" />|'
     find "$android_dir/res" -type f | sort | sed 's|.*|    <resource file="&" />|'

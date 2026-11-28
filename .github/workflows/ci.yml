@@ -147,9 +147,9 @@ jobs:
           java-version: '21'
       - name: Ensure Android SDK packages are available
         run: |
-          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" || ! -x "$ANDROID_HOME/build-tools/37.0.0/aapt2" ||
+          if [[ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" || ! -x "$ANDROID_HOME/build-tools/37.0.0/aapt2" ||
                 ! -x "$ANDROID_HOME/cmdline-tools/23.0/bin/lint" ]]; then
-            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;37.0.0' 'cmdline-tools;23.0'
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0' 'cmdline-tools;23.0'
           fi
       - name: Install Kotlin 2.4.21, ktlint 1.8.0, and bundletool 1.18.3
         working-directory: ${{ runner.temp }}

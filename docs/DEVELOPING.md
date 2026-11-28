@@ -37,7 +37,7 @@ Two tests rebuild the committed card data from Scryfall's downloaded files and c
 
 The debug APK is built at `android/build/lifepod-debug.apk`. Copy it to an Android 11 or newer phone and open it to install, or, with a device connected and USB debugging on, run `adb install -r android/build/lifepod-debug.apk`.
 
-To rebuild, install JDK 21, Kotlin 2.4.x (`kotlinc`), Android SDK Platform 36 and Android SDK Build-Tools 37.0.0. Set `ANDROID_HOME` to the SDK directory and run `./android/build.sh` from the project root. To also build the App Bundle that Google Play requires, download [bundletool](https://github.com/google/bundletool/releases) and set `LIFE_POD_BUNDLETOOL` to its jar.
+To rebuild, install JDK 21, Kotlin 2.4.x (`kotlinc`), Android SDK Platform 37 (`platforms;android-37.0`) and Android SDK Build-Tools 37.0.0. Set `ANDROID_HOME` to the SDK directory and run `./android/build.sh` from the project root. To also build the App Bundle that Google Play requires, download [bundletool](https://github.com/google/bundletool/releases) and set `LIFE_POD_BUNDLETOOL` to its jar.
 
 The build shrinks the Kotlin code with R8, using `android/proguard-rules.pro`, and then `android/check-bridge.sh` makes sure the page's bridge methods survived. Builds signed with the debug key are debuggable, so you can inspect the page from `chrome://inspect` on a connected computer. Release-signed builds aren't.
 

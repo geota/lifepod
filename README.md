@@ -98,7 +98,7 @@ npm run check     # lint, type check and every test
 npm run preview   # http://127.0.0.1:8080/
 ```
 
-- **Android:** `./android/build.sh` writes `android/build/lifepod-debug.apk` (JDK 21, Kotlin 2.4, Android SDK 36).
+- **Android:** `./android/build.sh` writes `android/build/lifepod-debug.apk` (JDK 21, Kotlin 2.4, Android SDK 37).
 - **iOS:** open `ios/LifePod.xcodeproj` in Xcode and run the **LifePod** target.
 
 Setup, linting, tests and CI are in [docs/DEVELOPING.md](docs/DEVELOPING.md), signing and store uploads in [RELEASING.md](RELEASING.md), and code conventions in [AGENTS.md](AGENTS.md).
