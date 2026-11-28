@@ -58,9 +58,11 @@ Use plain `<link>`s, not `@import`, which loads the files one after another, and
 
 Card lookup's data, every paper card's rules text from Scryfall, is `data/cards.json`, one card per line for readable diffs, and `web/data/cards.json.gz`, the same file gzipped, which the apps ship. `npm run cards:update` writes both (and the date in the credits); don't edit them by hand. It writes the rulings the same way: `data/rulings/` as text and `web/data/rulings/` gzipped, a shared file and 32 shards by a hash of each card's Oracle id (`scripts/cards-rulings.mjs`); `cards.json`'s `ru` gives each card's count and shard, and opening a card fetches only its shard. The page fetches the gzipped file only when card lookup first opens, through the CSP's `connect-src 'self'`, and unpacks it with `DecompressionStream`; nothing at startup may load it. A version tag refreshes the data for its release in CI (`scripts/cards-release.mjs`), falling back to the committed files; everything else builds from the committed files. `tests/cards-data.test.mjs` and `tests/cards-rulings.test.mjs` check their shape.
 
-## The Mana font
+## The Mana font and the Phosphor icons
 
-`web/fonts/mana.woff2` is a subset with only the symbols the page draws. After adding or removing a Mana code point in a stylesheet or a script, run `npm run font:subset`, which rebuilds it from the original in `design/fonts/`. `tests/font.test.mjs` fails until you do.
+`web/fonts/mana.woff2` is a subset with only the symbols the page draws. After adding or removing a Mana code point in a stylesheet or a script, run `npm run font:subset`, which rebuilds it from the original in the `mana-font` package, an exact devDependency. Run it too when Dependabot bumps `mana-font`. `tests/font.test.mjs` fails until you do: it makes the subset again and compares it byte for byte.
+
+The Phosphor icons are paths copied from `@phosphor-icons/core`, also an exact devDependency, into `web/index.html` and `iconPaths` in `web/js/ui/dom.js`. Copy a new icon's path from `node_modules/@phosphor-icons/core/assets/bold/` (or `fill/`). `tests/icons.test.mjs` checks every inlined path against the package, so a bump that changes an icon fails until its path is copied again.
 
 ## Tests
 

@@ -55,7 +55,7 @@ Open `ios/LifePod.xcodeproj` in Xcode and run the **LifePod** target on a simula
 
 A version tag such as `v0.1.0-alpha.1` publishes a GitHub prerelease with the signed APK, uploads the App Bundle to Google Play once its secrets are set, and uploads the iOS app to TestFlight once the App Store Connect key is set. [RELEASING.md](../RELEASING.md) has the commands for creating the keys and secrets.
 
-Dependabot ([.github/dependabot.yml](../.github/dependabot.yml)) opens weekly pull requests for the npm packages (minor and patch updates together, each major on its own, pins kept exact) and for the actions, pinned by commit SHA. It can't see the Android toolchain: Kotlin, ktlint and bundletool in ci.yml (each with its sha256) and the Android SDK packages in ci.yml and the defaults in `android/*.sh` are updated by hand.
+Dependabot ([.github/dependabot.yml](../.github/dependabot.yml)) opens weekly pull requests for the npm packages (minor and patch updates together, each major on its own, pins kept exact; the Mana font and the Phosphor icons in a pull request of their own, since a bump needs the copies in `web/` remade, as "The Mana font and the Phosphor icons" below says) and for the actions, pinned by commit SHA. It can't see the Android toolchain: Kotlin, ktlint and bundletool in ci.yml (each with its sha256) and the Android SDK packages in ci.yml and the defaults in `android/*.sh` are updated by hand.
 
 ## Images
 
@@ -91,6 +91,15 @@ Card lookup reads `web/data/cards.json.gz`, a gzipped copy of `data/cards.json`:
 
 Rules text runs in its own task after the names are drawn, so each keystroke's work stays under a frame. A trigram index, as SQLite's FTS5 uses, answers a rules-text query in under 2 ms but took 670 ms to build and 20 MB of memory at load, so it isn't used. SQLite itself isn't: it would need WebAssembly, which needs `'wasm-unsafe-eval'` in the CSP, and about 1 MB more, for read-only data that a scan already searches within a frame.
 
-## The Mana font
+## The Mana font and the Phosphor icons
 
-`web/fonts/mana.woff2` (33.8 KB, from 28.2 KB before card lookup's symbols) is a subset of [Mana](https://github.com/andrewgioia/mana) 1.18 with only the symbols LifePod draws, made by `scripts/subset-mana.mjs` (`npm run font:subset`) from the original release in `design/fonts/`. The font is under the SIL Open Font License 1.1 (`web/fonts/OFL.txt`).
+`web/fonts/mana.woff2` (33.8 KB, from 28.2 KB before card lookup's symbols) is a subset of [Mana](https://github.com/andrewgioia/mana), at the version `package.json` pins, with only the symbols LifePod draws, made by `scripts/subset-mana.mjs` (`npm run font:subset`) from the original release in the [`mana-font`](https://www.npmjs.com/package/mana-font) package (`node_modules/mana-font/fonts/mana.woff2`). The font is under the SIL Open Font License 1.1 (`web/fonts/OFL.txt`).
+
+The icons are [Phosphor](https://phosphoricons.com) Bold, and Fill for a few, under the MIT License (the comment at the top of `web/index.html`). Their SVG paths are copied from the [`@phosphor-icons/core`](https://www.npmjs.com/package/@phosphor-icons/core) package's `assets/bold/` and `assets/fill/` into `web/index.html`, `iconPaths` in `web/js/ui/dom.js` and the mock-ups' `design/polish/icons.mjs`, so the page fetches nothing.
+
+Both packages are exact devDependencies, so Dependabot opens a pull request when either has a release ("GitHub Actions" above). Two tests make that pull request fail until the copies are current:
+
+- `tests/font.test.mjs` makes the subset again from the installed `mana-font` and compares it with `web/fonts/mana.woff2` byte for byte. Run `npm run font:subset`, check the symbols still look right (`node design/polish/final-review.mjs --sweep`), and commit the new file on the pull request's branch.
+- `tests/icons.test.mjs` checks every inlined path against the installed `@phosphor-icons/core`. A failure names the icon, or for `index.html` the line; copy that icon's path again from `node_modules/@phosphor-icons/core/assets/`.
+
+Both run in `npm test`, so in `npm run check` and in CI's web job.

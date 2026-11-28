@@ -1,6 +1,12 @@
 # Dependabot version updates (docs/DEVELOPING.md, "GitHub Actions"). Alerts and security updates are turned on in the
 # repository's settings, not here.
 #
+# The Mana font (mana-font) and the Phosphor icons (@phosphor-icons/core) are npm devDependencies too, so a release of
+# either opens a pull request. LifePod ships copies of them: web/fonts/mana.woff2, a subset that `npm run font:subset`
+# makes, and the icons' SVG paths inlined in web/index.html and web/js/ui/dom.js. tests/font.test.mjs and
+# tests/icons.test.mjs fail that pull request until the copies match the new version; docs/DEVELOPING.md, "The Mana
+# font and the Phosphor icons", says what to run.
+#
 # Dependabot sees only package.json and the actions in .github/workflows/. The Android toolchain is pinned by hand and
 # updated by hand: Kotlin, ktlint and bundletool (each download with its sha256) in the Android job of ci.yml, the
 # Android SDK packages (platform, build-tools and cmdline-tools) in that job's install step and as the defaults in
@@ -16,8 +22,12 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: deps
-    # Minor and patch updates in one pull request; each major in its own, since a major can need code changes.
+    # The font and the icons in their own pull request, any update type, since it needs the copies in web/ remade. A
+    # dependency joins the first group that matches it. Then minor and patch updates in one pull request; each major in
+    # its own, since a major can need code changes.
     groups:
+      font-and-icons:
+        patterns: [mana-font, '@phosphor-icons/core']
       npm-minor-and-patch:
         update-types: [minor, patch]
 

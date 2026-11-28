@@ -1,17 +1,26 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { openSync } from 'fontkit';
 import { chromium } from 'playwright-core';
 import { hex, manaCodePoints } from '../scripts/mana-codepoints.mjs';
+import { manaSubset, manaVersion, outputPath } from '../scripts/subset-mana.mjs';
 import { stylesheets } from '../scripts/stylesheets.mjs';
 import { openPage, test } from './helpers.mjs';
 
-// web/fonts/mana.woff2 is a subset of design/fonts/mana.woff2, made by scripts/subset-mana.mjs. These check that it
-// still has every symbol the page draws, so a new symbol can't render as a missing glyph. The font checks need no
-// browser except the last, which checks what Chromium makes of the font.
+// web/fonts/mana.woff2 is a subset of the mana-font package's mana.woff2, made by scripts/subset-mana.mjs. These check
+// that it is what that script makes from the installed mana-font, so a Dependabot bump fails until the subset is
+// remade, and that it still has every symbol the page draws, so a new symbol can't render as a missing glyph. The font
+// checks need no browser except the last, which checks what Chromium makes of the font.
 
 const fontPath = fileURLToPath(new URL('../web/fonts/mana.woff2', import.meta.url));
 const rerun = 'run `npm run font:subset` after adding or removing a Mana symbol';
+
+test('node: web/fonts/mana.woff2 is what `npm run font:subset` makes from the installed mana-font', async () => {
+  const { subset } = await manaSubset();
+  assert.ok(subset.equals(readFileSync(outputPath)),
+    `web/fonts/mana.woff2 differs from the subset of mana-font ${manaVersion}; run \`npm run font:subset\` and commit it`);
+});
 
 test('node: the Mana subset has a drawn glyph for every symbol the stylesheets and the scripts use', () => {
   const used = manaCodePoints();
