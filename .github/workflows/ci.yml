@@ -29,7 +29,7 @@ jobs:
     # The update downloads about 110 MB from Scryfall (scripts/cards-release.mjs gives it 12 minutes) and then tests it.
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -40,7 +40,7 @@ jobs:
       - name: Refresh the card data from Scryfall, or keep the committed data
         id: refresh
         run: node scripts/cards-release.mjs
-      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: card-data
           path: |
@@ -67,7 +67,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # A release ships the card data the card-data job refreshed, the same in every artifact. Off a tag, or if that job
@@ -76,7 +76,7 @@ jobs:
         id: cards
         if: github.event_name == 'push' && github.ref_type == 'tag'
         continue-on-error: true
-        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: card-data
           path: .
@@ -113,7 +113,7 @@ jobs:
       - name: Bundle offline web app
         working-directory: web
         run: zip -r -X "$RUNNER_TEMP/lifepod-web.zip" .
-      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lifepod-web
           path: ${{ runner.temp }}/lifepod-web.zip
@@ -126,7 +126,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # A release ships the card data the card-data job refreshed, the same in every artifact. Off a tag, or if that job
@@ -135,13 +135,13 @@ jobs:
         id: cards
         if: github.event_name == 'push' && github.ref_type == 'tag'
         continue-on-error: true
-        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: card-data
           path: .
       - if: steps.cards.outcome == 'failure'
         run: echo '::warning title=Card data::The refreshed card data is missing, so this build ships the committed data.'
-      - uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
@@ -173,7 +173,7 @@ jobs:
       - name: Android Lint
         run: ./android/lint.sh
       - if: failure()
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-lint-report
           path: android/build/lint-report.html
@@ -233,12 +233,12 @@ jobs:
         env:
           APK: ${{ steps.build.outputs.apk }}
         run: ./android/check-bridge.sh "$APK"
-      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lifepod-android
           path: ${{ steps.build.outputs.apk }}
           if-no-files-found: error
-      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-bundle
           path: ${{ steps.build.outputs.aab }}
@@ -254,7 +254,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # A release ships the card data the card-data job refreshed, the same in every artifact. Off a tag, or if that job
@@ -263,7 +263,7 @@ jobs:
         id: cards
         if: github.event_name == 'push' && github.ref_type == 'tag'
         continue-on-error: true
-        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: card-data
           path: .
@@ -305,7 +305,7 @@ jobs:
         run: |
           ditto -c -k --keepParent ios/build/Simulator/Build/Products/Debug-iphonesimulator/LifePod.app \
             "$RUNNER_TEMP/lifepod-ios-simulator.zip"
-      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lifepod-ios-simulator
           path: ${{ runner.temp }}/lifepod-ios-simulator.zip
@@ -321,7 +321,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: lifepod-*
           path: assets
@@ -366,7 +366,7 @@ jobs:
             echo 'ready=true' >> "$GITHUB_OUTPUT"
           fi
       - if: steps.account.outputs.ready == 'true'
-        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: android-bundle
           path: bundle
@@ -405,7 +405,7 @@ jobs:
             echo 'ready=true' >> "$GITHUB_OUTPUT"
           fi
       - if: steps.key.outputs.ready == 'true'
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # The same card data as the other builds (the card-data job), or the committed data if it's missing.
@@ -413,7 +413,7 @@ jobs:
         id: cards
         if: steps.key.outputs.ready == 'true'
         continue-on-error: true
-        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: card-data
           path: .
