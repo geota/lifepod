@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
+          node-version: '26'
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Refresh the card data from Scryfall, or keep the committed data
@@ -84,7 +84,7 @@ jobs:
         run: echo '::warning title=Card data::The refreshed card data is missing, so this build ships the committed data.'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
+          node-version: '26'
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run lint:web
@@ -147,21 +147,21 @@ jobs:
           java-version: '21'
       - name: Ensure Android SDK packages are available
         run: |
-          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" || ! -x "$ANDROID_HOME/build-tools/36.1.0/aapt2" ||
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" || ! -x "$ANDROID_HOME/build-tools/37.0.0/aapt2" ||
                 ! -x "$ANDROID_HOME/cmdline-tools/23.0/bin/lint" ]]; then
-            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.1.0' 'cmdline-tools;23.0'
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;37.0.0' 'cmdline-tools;23.0'
           fi
-      - name: Install Kotlin 2.2.21, ktlint 1.8.0, and bundletool 1.18.3
+      - name: Install Kotlin 2.4.21, ktlint 1.8.0, and bundletool 1.18.3
         working-directory: ${{ runner.temp }}
         run: |
           curl --fail --location --retry 3 --silent --show-error \
-            -o kotlin.zip https://github.com/JetBrains/kotlin/releases/download/v2.2.21/kotlin-compiler-2.2.21.zip
+            -o kotlin.zip https://github.com/JetBrains/kotlin/releases/download/v2.4.21/kotlin-compiler-2.4.21.zip
           curl --fail --location --retry 3 --silent --show-error \
             -o ktlint https://github.com/ktlint/ktlint/releases/download/1.8.0/ktlint
           curl --fail --location --retry 3 --silent --show-error \
             -o bundletool.jar https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
           sha256sum --check <<'CHECKSUMS'
-          a623871f1cd9c938946948b70ef9170879f0758043885bbd30c32f024e511714  kotlin.zip
+          7cc140e76daf416a0424a5557f99afd7ca89ebd463ea1101261e3e01c33e75cd  kotlin.zip
           a3fd620207d5c40da6ca789b95e7f823c54e854b7fade7f613e91096a3706d75  ktlint
           a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  bundletool.jar
           CHECKSUMS
@@ -223,7 +223,7 @@ jobs:
           APK: ${{ steps.build.outputs.apk }}
           AAB: ${{ steps.build.outputs.aab }}
         run: |
-          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$APK"
           java -jar "$LIFE_POD_BUNDLETOOL" validate --bundle="$AAB" > /dev/null
           # Android keys are self-signed, so check that the bundle is signed rather than trusted by a CA.
           jarsigner -verify "$AAB" | grep -q '^jar verified'
@@ -271,7 +271,7 @@ jobs:
         run: echo '::warning title=Card data::The refreshed card data is missing, so this build ships the committed data.'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
+          node-version: '26'
           cache: npm
       - run: npm ci --ignore-scripts
       - id: playwright

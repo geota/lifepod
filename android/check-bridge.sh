@@ -9,9 +9,9 @@ set -euo pipefail
 android_dir=$(cd "$(dirname "$0")" && pwd)
 input=${1:?Pass the APK or classes.dex to check.}
 sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
-dexdump="$sdk/build-tools/${LIFE_POD_BUILD_TOOLS:-36.1.0}/dexdump"
+dexdump="$sdk/build-tools/${LIFE_POD_BUILD_TOOLS:-37.0.0}/dexdump"
 if [[ -z "$sdk" || ! -x "$dexdump" ]]; then
-    echo 'Set ANDROID_HOME and install Android SDK Build-Tools 36.1.0, which has dexdump.' >&2
+    echo 'Set ANDROID_HOME and install Android SDK Build-Tools 37.0.0, which has dexdump.' >&2
     exit 1
 fi
 

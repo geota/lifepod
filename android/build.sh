@@ -17,9 +17,9 @@ if [[ -z "$sdk" ]]; then
 fi
 
 android_jar="$sdk/platforms/android-36/android.jar"
-build_tools="$sdk/build-tools/${LIFE_POD_BUILD_TOOLS:-36.1.0}"
+build_tools="$sdk/build-tools/${LIFE_POD_BUILD_TOOLS:-37.0.0}"
 if [[ ! -f "$android_jar" || ! -x "$build_tools/aapt2" ]]; then
-    echo 'Install Android SDK Platform 36 and Android SDK Build-Tools 36.1.0.' >&2
+    echo 'Install Android SDK Platform 36 and Android SDK Build-Tools 37.0.0.' >&2
     exit 1
 fi
 if ! kotlin_compiler=$(command -v kotlinc); then
