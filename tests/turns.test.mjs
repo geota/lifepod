@@ -517,7 +517,12 @@ const passOverlaps = page => page.evaluate(() => [...document.querySelectorAll('
   const overlaps = other => box.left < other.right - 0.5 && other.left < box.right - 0.5 && box.top < other.bottom - 0.5 && other.top < box.bottom - 0.5;
   return [...player.querySelectorAll('.badges.near > *, .badges.far > *, .mana-strip > *, .mana-far > *, .reminders > *, .score, .out-tag, .controls button .icon')]
     .filter(part => part.checkVisibility({ visibilityProperty: true }) && part.getBoundingClientRect().width > 0 && overlaps(part.getBoundingClientRect()))
-    .map(part => `P${index + 1} Pass overlaps ${part.className.baseVal ?? part.className}`);
+    .map((part) => {
+      const at = rect => [rect.left, rect.top, rect.right, rect.bottom].map(value => Math.round(value * 10) / 10).join(',');
+      const row = player.querySelector('.badges.near');
+      return `P${index + 1} Pass (${at(box)}) overlaps ${part.className.baseVal ?? part.className} (${at(part.getBoundingClientRect())}); `
+        + `near row ${at(row.getBoundingClientRect())}, room ${getComputedStyle(row).marginRight}, drop ${row.parentElement.dataset.drop ?? ''}`;
+    });
 }));
 
 // The Pass doesn't move: on the holder's tile, its box is the same, within 0.5px, whatever the badge rows hold, at every
