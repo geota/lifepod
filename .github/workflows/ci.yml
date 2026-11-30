@@ -65,7 +65,8 @@ jobs:
     # Runs whether the card-data job ran, was skipped (not a tag) or failed (the committed data ships).
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # The Chromium tests took 8–9 minutes on main and life-targets on 30 November, close to the old 10-minute limit.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
