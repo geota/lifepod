@@ -1,5 +1,5 @@
 /* Tile: the Tile colours sets (data-tiles, written by design/polish/tiles7.mjs), each tile's palette, the one size
-   per board (--u, the badge size), the face, the background and the identity symbols, the total, Out, the life halves
+   per board (--u, the badge size), the face, the background and the identity symbols, the total, Out, the life buttons
    and seat rotation. */
 /* Tile colour sets (design/polish/TILES.md), the Tile colours setting: js/render/appearance.js sets data-tiles on <html>. The :root
    palettes above are Classic; each set below replaces all 96 tokens under the same swatch ids, so a player's colour
@@ -120,8 +120,8 @@
 .player {
   /* The tile's own panel, for rings on cells drawn in another player's colour. */
   --tile-panel: var(--panel);
-  /* A pressed life half is washed in the seat colour, only while a finger is down. Counter cells are a quiet
-     disc that lights toward the seat colour while pressed. */
+  /* A pressed mana strip colour is washed in the seat colour, only while a finger is down. The life buttons and counter
+     cells are a quiet disc that lights toward the seat colour while pressed. */
   --wash: color-mix(in oklab, var(--seat) 17%, transparent);
   --cell-fill: color-mix(in oklab, var(--button) 55%, var(--panel));
   --cell-pressed: color-mix(in oklab, var(--seat) 26%, var(--panel));
@@ -289,10 +289,15 @@
 .player[data-out] .out-tag { display: block; }
 .board[data-mode="rotate"] .out-tag { visibility: hidden; }
 .player[data-out] .badges .chip:not([data-level="out"], .strip-chip, .pass-chip) { opacity: .82; filter: saturate(.35); }
-/* The life halves have no button chrome: the − and + glyphs sit near the tile's outer edges, 5u in. */
+/* The life buttons (design/polish/LIFE-TARGETS-SPEC.md §3.1): a filled − and + disc on either side of the total,
+   --control-gap from its digits. Only the discs change life; the rest of the face is inert. */
 .controls {
   /* The total's size, which its running delta reads too. */
   --total-size: var(--score-size, min(clamp(2rem, 19vmin, max(7rem, 112 * var(--grow))), calc((var(--ui, 400px) - 2 * var(--control-size) - 2 * var(--control-gap) - 8px) * 1.5 / var(--board-digits, 2))));
+  /* The life buttons' size: --control-size, but never taller than the total beside them, down to the 44px floor. At rest
+     the total is always the taller, so this only bites where the totals give way (to a mana row, or to three digits):
+     the discs give way with them, so no row has to clear a disc that sticks out past its total (fit.js). */
+  --life-size: clamp(var(--tap-min), var(--total-size), var(--control-size));
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
@@ -302,31 +307,37 @@
      sets --clear-far, --clear-end, --clear-near and --clear-start on each tile from where the pill is. */
   padding-inline: var(--clear-start, 0px) var(--clear-end, 0px);
   /* The face centres the controls; --score-lift (fit.js) moves them that far toward the far row, where a mana row by the
-     player needs the room. A margin moves them without making .controls the − and + touch areas' containing block. */
+     player needs the room. A margin moves them without changing the face's layout. */
   margin-block-end: calc(2 * var(--score-lift, 0px));
 }
+/* Each disc is --control-size across (44px at the smallest, 74px on the target phone, --life-size above), in the counter
+   cells' quiet fill with the seat colour's glyph at 0.44 of the disc. The total's size already leaves room for both
+   discs and their gaps, so they never push it smaller. --life-edge is the style's edge: none in Material, the glass edge
+   in Glass. */
 .controls button {
+  position: relative;
   display: grid;
   place-items: center;
-  width: clamp(44px, calc(16 * var(--u)), 84 * var(--grow));
-  min-height: var(--tap-min);
-  height: clamp(44px, calc(15 * var(--u)), 57 * var(--grow));
+  width: var(--life-size);
+  height: var(--life-size);
   padding: 0;
-  font-size: clamp(1.75rem, calc(12 * var(--u)), max(2.5rem, 46 * var(--grow)));
+  font-size: calc(var(--life-size) * .44);
   border: 0;
-  background: none;
+  border-radius: 50%;
+  background: var(--cell-fill);
+  box-shadow: var(--life-edge);
   color: var(--seat);
+  transition: background-color var(--motion) var(--ease), transform var(--motion) var(--ease-press);
 }
-.controls .subtract { justify-self: start; margin-inline-start: calc(5 * var(--u)); }
-.controls .add { justify-self: end; margin-inline-end: calc(5 * var(--u)); }
-.controls button:is(:active, [data-pressed]) { color: var(--text); }
-/* Each button's touch area covers its half of the tile: − on the reader's left, + on the right. A press washes
-   that half, rounded on its inner corners. */
-/* z-index keeps the touch areas above the total while its change animation runs. */
-.controls button::after { position: absolute; z-index: 1; top: 0; bottom: 0; content: ''; }
-.controls .subtract::after { left: 0; right: 50%; border-radius: 0 28px 28px 0; }
-.controls .add::after { left: 50%; right: 0; border-radius: 28px 0 0 28px; }
-.controls button:is(:active, [data-pressed])::after { background: var(--wash); }
+.controls .subtract { justify-self: end; }
+.controls .add { justify-self: start; }
+/* Pressed, the disc lights toward the seat colour, as the turn and strip chips do, and Glass shrinks it on its spring.
+   It shows only while the press can still count: a finger that slides off before its hold leaves it unpressed while
+   still down, so :active is only for the keyboard. */
+.controls button:is([data-pressed], :focus-visible:active) { background: var(--cell-pressed); color: var(--text); transform: scale(var(--press-scale)); }
+/* The touch area is the disc and a 4px ring round it, nothing more. z-index keeps it above the total while its change
+   animation runs. */
+.controls button::after { position: absolute; inset: -4px; z-index: 1; border-radius: 50%; content: ''; }
 
 .rotate-seat {
   position: absolute;
@@ -336,7 +347,8 @@
   background: transparent;
 }
 /* The running delta of a life burst (MANA-UNDO-SPEC §6.2b, moved in alpha.20): a capsule directly above the total,
-   centred on it, or beside it on a tile with no room above, 0.3 of its size, facing the player. Its number is the seat
+   centred on it, or on the shoulder of the button that made it on a tile with no room above (LIFE-TARGETS-SPEC §3.1),
+   0.3 of its size, facing the player. Its number is the seat
    colour for a gain and the total's red for a loss, ringed in the same. It's drawn from a zero-sized anchor at the top
    centre of the total's cell, so it takes no room and nothing refits, isn't a target, and fades once the burst ends.
    layout/delta.js sets its place and, where room is short, its type. */
@@ -362,14 +374,13 @@
 }
 .life-delta[data-sign="loss"] .life-delta-value { color: var(--life-out); }
 .life-delta[data-fading] .life-delta-value { opacity: 0; }
-/* While rotating seats, the badge takes the + button's place, which is always well inside the tile. */
+/* While rotating seats, the badge takes the + button's place beside the total, which is always well inside the tile. */
 .controls .subtract { grid-area: 1 / 1; }
 .controls .score { grid-area: 1 / 2; }
 .controls .add { grid-area: 1 / 3; }
 .rotate-badge {
   grid-area: 1 / 3;
-  justify-self: end;
-  margin-inline-end: calc(5 * var(--u));
+  justify-self: start;
   display: grid;
   place-items: center;
   width: clamp(36px, calc(13 * var(--u)), 48 * var(--grow));

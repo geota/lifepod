@@ -98,6 +98,7 @@ Ranked by severity. Each finding gives the WCAG 2.2 criterion and level, how to 
 - **Reproduce:** Either style and size. In "Who goes first?", touch "Me first", then slide off before lifting. The choice is already made and the board leaves the mode after `firstBeat`.
 - **Assessment:** For the life buttons, counting on down is a deliberate reliability choice for several fingers at once (`design/polish/SPEC.md`), and the opposite button undoes it, which meets the "undo" exception. Mana clear has Undo, and swatches and identity toggles can be changed back. "Me first", "Pick at random" and "Pass it on" (which changes mode) have no abort or undo. A screen-reader double-tap synthesizes a complete press, so those users aren't affected.
 - **Fix:** Use a `bindTap` variant that acts on `pointerup` when the pointer is still over the button, for buttons that don't need multi-touch reliability: "Me first", the shuffle, "Pass it on", Dismiss, and the strip chip. Keep the shared click-skip window so a redraw under the finger can't double-fire. Keep life, counters and map seats as they are.
+- **Since:** the life buttons count on lift too (design/polish/LIFE-TARGETS-SPEC.md §3.4, `bindCounter`): a tap counts when the finger lifts, and a press that slides 12px before its hold starts, or that the system cancels, counts nothing, as WCAG 2.5.2 asks. A hold still counts from 500ms. Keyboard, screen-reader, Switch Control and Voice Control activation is the same single `click`.
 
 #### M4. Focus is lost or jumps across the board when the element it was on goes away
 
@@ -251,7 +252,7 @@ Ranked by severity. Each finding gives the WCAG 2.2 criterion and level, how to 
 - **Keyboard alternatives for every hold.** The round button's back step is a real button that appears only while it has keyboard focus. Map seats and counter and mana cells have hidden "Remove one" buttons. Holding Enter on a life button repeats through the OS key repeat. Escape leaves a mode with no changes. While a mode is open, `inert` keeps focus off the life buttons.
 - **Focus visibility.** `:focus-visible` only, a 2px solid accent outline offset 2px: 13.6:1 on surfaces and at least 7.45:1 on every tile panel measured. Rings around switch rows use `:has()`, and rings for the hidden buttons go on their cell. No focused control in settings was covered by the Glass floating header or the scroll fade at either size (2.4.11 passes).
 - **Touch targets.** Nothing measured under 44px of effective target:
-  - Each life button covers half its tile through `::after` (about 237 × 212 at 952 × 427).
+  - Each life button covers half its tile through `::after` (about 237 × 212 at 952 × 427). *Since LIFE-TARGETS-SPEC.md: each is a disc `--control-size` across (74px at 952 × 427, 44px at 568 × 320 with 6 players) with a 4px ring, and its focus frame is the disc it touches.*
   - Chips get 44px-tall touch areas.
   - Mana strip buttons are 44–49 × 44.
   - Pill buttons are 48px circles.

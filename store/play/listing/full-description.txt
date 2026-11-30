@@ -1,7 +1,7 @@
 LifePod keeps every player's life total in front of them. Set your phone in the middle of the table and each total faces its player's seat.
 
 • 2 to 6 players, with seats facing every side of the table
-• Tap anywhere on your half of the tile to change your total, or hold to change it fast
+• Tap the big − or + beside your total to change it, or hold to change it fast
 • Several players can tap at the same time
 • Rotate any seat to match where people are sitting
 • Give each player their own tile colour from nine

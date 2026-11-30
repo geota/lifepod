@@ -197,6 +197,8 @@
   --press-scale: 1;
   /* The mana button's pip is flat in Material; Glass gives it the glass edge language (MANA-UNDO-SPEC §5). */
   --tap-pip-edge: none;
+  /* The life buttons' discs are flat tonal fills in Material; Glass gives them the glass edge (LIFE-TARGETS-SPEC §3.1). */
+  --life-edge: none;
 
   /* Motion: 200ms emphasised easing, for presses too; none under reduced motion. */
   --ease: cubic-bezier(.2, 0, 0, 1);
@@ -328,6 +330,7 @@
      switch thumb) keeps Material's easing, where an overshoot means nothing (DESIGN-AUDIT N5). */
   --press-scale: .96;
   --tap-pip-edge: inset 0 0 0 1px #ffffff55, 0 1px 1px #0009;
+  --life-edge: var(--glass-highlight), inset 0 0 0 var(--glass-edge) var(--glass-edge-color);
   --ease-press: cubic-bezier(.3, 1.35, .55, 1);
   --motion: .25s;
 
@@ -368,14 +371,15 @@
 /* Glass falls back to solid surfaces where the blur isn't drawn (no backdrop-filter), where the player asked for less
    transparency (the media query on Android and in browsers; on iOS, whose WebKit lacks the query, LifePodApp.swift passes
    Reduce Transparency and app.js sets data-reduce-transparency), and with an outline where they asked for more
-   contrast. */
+   contrast. In both of those, the life buttons' discs drop the translucent edge and highlight for a solid edge: the
+   chrome's border, or the 2px outline. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   [data-style="glass"] { --glass-filter: none; --pill-background: var(--raised); --dialog-fill: var(--surface); --head-fill: var(--surface); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  [data-style="glass"] { --glass-filter: none; --pill-background: var(--raised); --dialog-fill: var(--surface); --head-fill: var(--surface); }
+  [data-style="glass"] { --glass-filter: none; --pill-background: var(--raised); --dialog-fill: var(--surface); --head-fill: var(--surface); --life-edge: inset 0 0 0 1px var(--border); }
 }
-[data-style="glass"][data-reduce-transparency] { --glass-filter: none; --pill-background: var(--raised); --dialog-fill: var(--surface); --head-fill: var(--surface); }
+[data-style="glass"][data-reduce-transparency] { --glass-filter: none; --pill-background: var(--raised); --dialog-fill: var(--surface); --head-fill: var(--surface); --life-edge: inset 0 0 0 1px var(--border); }
 @media (prefers-contrast: more) {
   [data-style="glass"] {
     --glass-filter: none;
@@ -384,6 +388,7 @@
     --pill-background: var(--raised);
     --dialog-fill: var(--surface);
     --head-fill: var(--surface);
+    --life-edge: inset 0 0 0 var(--glass-edge) var(--glass-edge-color);
   }
 }
 

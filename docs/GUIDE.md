@@ -4,7 +4,7 @@ Everything players see and touch, section by section. The [README](../README.md)
 
 ## Life totals
 
-A fresh install opens with four players at 40 life. Tap **−** or **+** to adjust a total by one, or hold to make a larger change. Each sign marks its half of the tile, so a tap anywhere on the left half of your tile subtracts and anywhere on the right half adds; the half you press lights up in your colour while your finger is down. A tap counts as soon as your finger touches the screen, and several players can tap or hold at the same time. A total at 0 or below turns red. Every tile draws its total, signs and badges at the same size, the largest that fits the smallest tile, so a three-digit total shrinks every total together.
+A fresh install opens with four players at 40 life. Tap the round **−** or **+** button beside your total to adjust it by one, or hold to make a larger change. Only the buttons change life, so a tap on your total, a badge or the rest of your tile does nothing. The button you press lights up in your colour while your finger is down, and the tap counts when you lift your finger: slide off before lifting, and it doesn't count. Hold for half a second and it counts once, then ten times a second until you lift your finger or slide it off your tile. Several players can tap or hold at the same time. A total at 0 or below turns red. Every tile draws its total, signs and badges at the same size, the largest that fits the smallest tile, so a three-digit total shrinks every total together.
 
 ## At the table
 
@@ -62,7 +62,7 @@ Tap Track and the center shows a tab for each of them, then Undo, the check mark
 
 ## Undo
 
-**Undo** sits at one end of the center controls, before the game's buttons, at rest and in every mode. Each tap steps back one action through the whole game: a life change, spending or erasing floating mana, using a Treasure, a turn step (with the pools it emptied), or "Who goes first?". Quick taps on one tile and one count are one action: while you keep tapping, within a second and a half of the last tap, a small badge centred above the total (or beside it, on a small tile) shows the change so far (−3), which is exactly what one Undo takes back. Two players tapping at once each keep their own.
+**Undo** sits at one end of the center controls, before the game's buttons, at rest and in every mode. Each tap steps back one action through the whole game: a life change, spending or erasing floating mana, using a Treasure, a turn step (with the pools it emptied), or "Who goes first?". Quick taps on one tile and one count are one action: while you keep tapping, within a second and a half of the last tap, a small badge centred above the total (or, on a small tile, on the shoulder of the button you're tapping) shows the change so far (−3), which is exactly what one Undo takes back. Two players tapping at once each keep their own.
 
 After an undo, a note on the tile it changed, facing its player, says what was undone ("Undid life 38 → 37"), with **Redo** to bring it back, for four seconds. You can keep stepping back and forward until someone takes a new action, which ends Redo. A new game starts the history again: Undo is dimmed until the new game's first action, and it never goes back into the game before. Undo is dimmed when there's nothing to undo; screen readers hear what it would undo, and a Redo button follows it for keyboards. Hold Undo to open History.
 

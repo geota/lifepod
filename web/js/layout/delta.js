@@ -4,12 +4,17 @@
 //   1. Directly above the total, centred on it: `gap` above the digits' tops, as the font draws them, and 2px below
 //      whatever is above the total (the far row, the folded mana chip under it, and the far edge itself, which keeps
 //      clear of the pill through --far-offset). Where that room is short, its type first shrinks toward its 14px floor.
-//   2. Where even that doesn't fit, beside the total, `gap` from the digits: at their vertical centre, or as near it as
-//      is 2px clear of the − and + glyphs, the rows, the face's edges and the pill (on a short tile, above or below the
-//      glyph), no further than its own height past the digits' top or bottom; on the side away from the pill where it
-//      fits, else the other; at full type, then shrinking toward the floor, and on the tightest tiles below it, to 10px,
-//      rather than cover the digits.
-//   3. Only if nothing fits even then, the last resort: above, coming down over the digits' tops as far as it must.
+//   2. Where even that doesn't fit, on the shoulder of the button that made it (LIFE-TARGETS-SPEC §3.1): a gain on the
+//      +, a loss on the −, centred on the disc's top outer corner, or its bottom outer corner where a row or the far
+//      edge is in the way, pulled in from the face's sides and 2px clear of the button's glyph, the digits, the rows
+//      and the pill; resting against a row's edge if the corner itself isn't clear; at full type, then shrinking
+//      toward the floor, and on the tightest tiles below it, to 10px.
+//   3. Then beside the total, `gap` from the digits: at their vertical centre, or as near it as is 2px clear of the
+//      − and + buttons, the rows, the face's edges and the pill (on a short tile, above or below the button), no further
+//      than its own height past the digits' top or bottom; on the side away from the pill where it fits, else the
+//      other; at full type, then shrinking toward the floor and on down to 10px, rather than cover the digits.
+//   4. Only if nothing fits even then, the last resort: above, coming down over the digits' tops as far as it must.
+// "The rows" are the far and near badge rows, the mana strip or chip, and the Pass in the near-right corner.
 
 import { board } from '../ui/dom.js';
 
@@ -68,7 +73,7 @@ export function placeLifeDelta(player) {
   const line = parseFloat(getComputedStyle(score).lineHeight) || score.offsetHeight;
   const inset = digitsInset(score);
   const digits = { left: scoreBox.left, right: scoreBox.right, top: scoreBox.top + (score.offsetHeight - line) / 2 + inset.top, bottom: scoreBox.top + (score.offsetHeight - line) / 2 + inset.bottom };
-  const rows = [.../** @type {NodeListOf<HTMLElement>} */ (face.querySelectorAll('.badges.far > *, .mana-far > *, .mana-strip, .badges.near > *'))].filter(node => node.offsetWidth).map(box);
+  const rows = [.../** @type {NodeListOf<HTMLElement>} */ (face.querySelectorAll('.badges.far > *, .mana-far > *, .mana-strip, .badges.near > *, .near-edge > .pass-button'))].filter(node => node.offsetWidth).map(box);
   const above = [.../** @type {NodeListOf<HTMLElement>} */ (face.querySelectorAll('.badges.far > *, .mana-far > *'))].filter(node => node.offsetWidth);
   const ceiling = Math.max(box(/** @type {HTMLElement} */ (face.querySelector('.far-edge'))).top, ...above.map(node => box(node).bottom)) + clearance;
   const anchor = box(delta);
@@ -98,30 +103,72 @@ export function placeLifeDelta(player) {
     return;
   }
 
-  // 2. Beside the total, away from the pill first. Each side's room runs from the digits to its glyph, 2px from each.
-  const glyphs = /** @type {HTMLElement[]} */ ([...face.querySelectorAll('.controls .subtract, .controls .add')]).filter(node => node.offsetWidth).map((button) => {
+  // The − and + buttons: each disc's box, and its glyph's box, centred in it.
+  const buttons = /** @type {HTMLElement[]} */ ([...face.querySelectorAll('.controls .subtract, .controls .add')]).filter(node => node.offsetWidth).map((button) => {
     const own = box(button);
     const icon = button.querySelector('.icon');
     const size = icon ? icon.getBoundingClientRect().width : 0;
     const middle = { x: (own.left + own.right) / 2, y: (own.top + own.bottom) / 2 };
-    const screen = button.getBoundingClientRect();
-    return { box: { left: middle.x - size / 2, right: middle.x + size / 2, top: middle.y - size / 2, bottom: middle.y + size / 2 }, screen };
+    const glyph = { left: middle.x - size / 2, right: middle.x + size / 2, top: middle.y - size / 2, bottom: middle.y + size / 2 };
+    return { node: button, box: own, glyph, before: own.right <= digits.left + 0.5, screen: button.getBoundingClientRect() };
   });
   const pill = document.querySelector('#board-controls')?.getBoundingClientRect();
-  const distance = (/** @type {DOMRect} */ rect) => (pill ? Math.hypot((rect.left + rect.right - pill.left - pill.right) / 2, (rect.top + rect.bottom - pill.top - pill.bottom) / 2) : 0);
-  const sides = glyphs.map(glyph => ({ glyph, before: glyph.box.right <= digits.left, far: distance(glyph.screen) }))
-    .sort((a, b) => b.far - a.far);
-  // At the digits' height where that's clear of the glyph and the rows; otherwise as near it as is clear, up toward the
-  // far row or down toward the near one, which a short tile's glyph leaves room for above or below it.
-  const middle = (digits.top + digits.bottom) / 2;
-  const blockers = [...rows, ...glyphs.map(glyph => glyph.box)].map(item => ({ left: item.left - clearance, right: item.right + clearance, top: item.top - clearance, bottom: item.bottom + clearance }));
+  /** @param {Box} item */
+  const padded = item => ({ left: item.left - clearance, right: item.right + clearance, top: item.top - clearance, bottom: item.bottom + clearance });
+  const rowBlockers = rows.map(padded);
   const clearOfPill = () => {
     const own = value.getBoundingClientRect();
     return !pill || !overlaps(own, pill);
   };
-  /** @param {number | 'span'} wanted @param {{ glyph: { box: Box }, before: boolean }} side */
-  const beside = (wanted, { glyph, before }) => {
-    const span = before ? digits.left - gap - (glyph.box.right + clearance) : glyph.box.left - clearance - (digits.right + gap);
+  // At full type, then shrunk toward the floor; on the tightest tiles (5 and 6 players at 568 x 320 with mana floating,
+  // say) only a smaller capsule fits, so it goes on down to smallestSize.
+  const smaller = Array.from({ length: minimumSize - smallestSize + 1 }, (_, at) => minimumSize - at).filter(size => size < natural);
+
+  // 2. On the shoulder of the button that made it: the disc's top outer corner, else its bottom outer corner.
+  const maker = buttons.find(button => button.node.matches(delta.dataset.sign === 'loss' ? '.subtract' : '.add'));
+  if (maker) {
+    const disc = maker.box;
+    const outer = maker.before ? disc.left : disc.right;
+    const digitsBlocker = { left: digits.left - gap, right: digits.right + gap, top: digits.top - gap, bottom: digits.bottom + gap };
+    const blockers = [...rowBlockers, padded(maker.glyph), digitsBlocker];
+    /** @param {number} size */
+    const shoulder = (size) => {
+      setSize(size);
+      const width = value.offsetWidth;
+      const height = value.offsetHeight;
+      // Centred on the corner, pulled in from the face's sides.
+      const x = Math.min(Math.max(outer, width / 2), face.offsetWidth - width / 2);
+      for (const top of [true, false]) {
+        const corner = (top ? disc.top : disc.bottom) - height / 2;
+        // It may rest against a row's edge, moving toward the disc's centre no further than its glyph allows.
+        const limit = top ? Math.max(corner, maker.glyph.top - clearance - height) : Math.min(corner, maker.glyph.bottom + clearance);
+        const ys = [corner, ...blockers.map(item => (top ? item.bottom : item.top - height))]
+          .filter(y => (top ? y >= corner - 0.5 && y <= limit + 0.5 : y <= corner + 0.5 && y >= limit - 0.5))
+          .sort((p, q) => Math.abs(p - corner) - Math.abs(q - corner));
+        for (const y of ys) {
+          const spot = { left: x - width / 2, right: x + width / 2, top: y, bottom: y + height };
+          if (y < ceiling - 0.5 || spot.bottom > face.offsetHeight + 0.5 || blockers.some(item => overlaps(spot, item))) continue;
+          place(x, y);
+          if (clearOfPill()) return true;
+        }
+      }
+      return false;
+    };
+    for (const size of [natural, ...smaller]) {
+      if (shoulder(size)) return;
+    }
+  }
+
+  // 3. Beside the total, away from the pill first. Each side's room runs from the digits to its button, 2px from each.
+  const distance = (/** @type {DOMRect} */ rect) => (pill ? Math.hypot((rect.left + rect.right - pill.left - pill.right) / 2, (rect.top + rect.bottom - pill.top - pill.bottom) / 2) : 0);
+  const sides = buttons.map(button => ({ button, far: distance(button.screen) })).sort((a, b) => b.far - a.far);
+  // At the digits' height where that's clear of the buttons and the rows; otherwise as near it as is clear, up toward
+  // the far row or down toward the near one, which a short tile's button leaves room for above or below it.
+  const middle = (digits.top + digits.bottom) / 2;
+  const blockers = [...rowBlockers, ...buttons.map(button => padded(button.box))];
+  /** @param {number | 'span'} wanted @param {{ button: { box: Box, before: boolean } }} side */
+  const beside = (wanted, { button: { box: own, before } }) => {
+    const span = before ? digits.left - gap - (own.right + clearance) : own.left - clearance - (digits.right + gap);
     setSize(wanted === 'span' ? shrunk(span, value.offsetWidth * natural / parseFloat(getComputedStyle(value).fontSize)) : wanted);
     const width = value.offsetWidth;
     const height = value.offsetHeight;
@@ -141,14 +188,11 @@ export function placeLifeDelta(player) {
     }
     return false;
   };
-  // At full type, then shrunk toward the floor; on the tightest tiles (5 and 6 players at 568 x 320 with mana floating,
-  // say) only a smaller capsule fits anywhere off the digits, so it goes on down to smallestSize.
-  const sizes = [natural, 'span', ...Array.from({ length: minimumSize - smallestSize }, (_, at) => minimumSize - 1 - at)];
-  for (const wanted of /** @type {(number | 'span')[]} */ (sizes)) {
+  for (const wanted of /** @type {(number | 'span')[]} */ ([natural, 'span', ...smaller.filter(size => size < minimumSize)])) {
     if (sides.some(side => beside(wanted, side))) return;
   }
 
-  // 3. The last resort, which no board in the sweep reaches: above, over the digits' tops as little as it must.
+  // 4. The last resort, which no board in the sweep reaches: above, over the digits' tops as little as it must.
   setSize(shrunk(room, value.offsetHeight));
   place(null, Math.max(ceiling, digits.top - gap - value.offsetHeight));
 }

@@ -103,7 +103,7 @@ Each tile's controls respond the moment a finger lands, and several players can 
 
 | Binder | Used by | Tap | Hold |
 |---|---|---|---|
-| `bindCounter` (`:785`) | life − and +, starting-life stepper | counts on down | repeats every 100ms after 500ms |
+| `bindCounter` (`:785`) | life − and +, starting-life stepper | counts on down (*since LIFE-TARGETS-SPEC.md §3.4: on up, unless it slid 12px or was cancelled*) | repeats every 100ms after 500ms (*since: counts at 500ms, then every 100ms, nothing on up*) |
 | `bindSeat` (`:983`) | commander map seats, counter cells, mana cells | counts on up, or whenever the press ends | −1 after 500ms, then repeats |
 | `bindStep` (`:1045`) | turn chip, round chip, pill round button | forward on up | back once after 500ms |
 | `bindTap` (`:911`) | swatches, identity toggles, Me first, shuffle, strip spend, eraser, Undo clear, strip chip, Start chip | once on down | — |

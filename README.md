@@ -21,7 +21,7 @@
 ### Life and table
 
 - 2 to 6 players, starting at any life total from 1 to 999.
-- Tap either half of your tile for −1 or +1, or hold for bigger steps. Several players can tap at once.
+- Tap the round − or + beside your total for −1 or +1, or hold to keep counting. A tap counts when you lift your finger, so sliding off cancels it. Several players can tap at once.
 - Every seat faces its player, and the board stays put when the phone turns.
 - Rotate any seat to fit your table.
 - Roll a d4, d6, d8, d10, d12 or d20, or flip a coin, from the device's secure random number generator, with a ledger of the last 50 rolls.

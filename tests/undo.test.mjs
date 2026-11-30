@@ -488,10 +488,11 @@ for (const [name, engine] of Object.entries(engines)) {
 }
 
 // The running delta (the owner's rules, alpha.20) sits directly above its total, centred on it, facing the player on every
-// seat; where it can't fit there even at its 14px floor, it sits beside the total, by the digits. Either way it
-// never covers the digits, the far row, the folded mana chip under it, the mana strip, the near row, the − and + glyphs
-// or the pill. Every sweep size at 2–6 players with floating mana and Treasure on every tile (which lifts the totals
-// toward the far row), the stress sizes without them too, and a rotated seat.
+// seat; where it can't fit there even at its 14px floor, it sits on the shoulder of the button that made it, a gain on
+// the + disc and a loss on the − (design/polish/LIFE-TARGETS-SPEC.md §3.1). Either way it never covers the digits, the
+// far row, the folded mana chip under it, the mana strip, the near row, the Pass, the − and + glyphs or the pill. Every
+// sweep size at 2–6 players with floating mana and Treasure on every tile (which lifts the totals toward the far row),
+// the stress sizes without them too, and a rotated seat.
 const sweepSizes = [[952, 427], [852, 393], [640, 360], [568, 320], [375, 667], [320, 568], [841, 701], [1366, 1024]];
 async function checkDeltaPlace(t, engine) {
   const page = await openPage(t, engine, { clock: true, viewport: { width: 952, height: 427 } });
@@ -501,7 +502,9 @@ async function checkDeltaPlace(t, engine) {
     [952, 427, 4, false, [1, 0, 0, 0]], [568, 320, 4, true, [1, 0, 0, 0]],
   ];
   const overlaps = (a, b) => a && b && a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
-  let beside = 0;
+  let above = 0;
+  let shoulder = 0;
+  let passes = 0;
   for (const [width, height, count, mana, rotations] of boards) {
     await page.setViewportSize({ width, height });
     const zero = Array(count).fill(0);
@@ -509,6 +512,8 @@ async function checkDeltaPlace(t, engine) {
       ...(rotations ? { rotations } : {}), counters: { commander: true, poison: true }, poison: zero.map(() => 2),
       commanderDamage: zero.map((_, d) => zero.map((__, a) => (a === d ? 0 : 3 + a))),
       manaPool: mana, pools: zero.map((_, i) => [0, i % 2, 0, (i + 1) % 2, 0, 0]), treasure: zero.map(() => 2),
+      // Player 3's turn (Player 2's with two players), so the Pass is in a corner, by the two-digit delta where there is one.
+      turns: 'turns', turn: { first: 0, active: Math.min(2, count - 1), round: 2 },
     }));
     // Two taps on every tile, and twelve on the third, for a two-digit delta.
     for (let number = 1; number <= count; number++) {
@@ -517,7 +522,8 @@ async function checkDeltaPlace(t, engine) {
     const view = `${width} × ${height}, ${count} players${mana ? ', mana and Treasure' : ''}${rotations ? ', a rotated seat' : ''}`;
     const faces = await faceBoxes(page, {
       delta: '.life-delta:not([hidden]) .life-delta-value', score: '.score', far: '.badges.far > *', farChip: '.mana-far > *',
-      strip: '.mana-strip > *', near: '.badges.near > *', subtract: '.controls .subtract .icon', add: '.controls .add .icon',
+      strip: '.mana-strip > *', near: '.badges.near > *', pass: '.pass-button', subtract: '.controls .subtract .icon', add: '.controls .add .icon',
+      subtractDisc: '.controls .subtract', addDisc: '.controls .add',
     });
     // Where the digits are in each total's box, from the font's own metrics (line-height 1, no descenders).
     const insets = await page.locator('.score').evaluateAll(scores => scores.map((score) => {
@@ -535,17 +541,24 @@ async function checkDeltaPlace(t, engine) {
       assert.ok(face.delta, `${seat}: the delta shows`);
       const digits = { left: face.score.left, right: face.score.right, top: face.score.top + insets[index].top, bottom: face.score.top + insets[index].bottom };
       assert.ok(!overlaps(face.delta, digits), `${seat}: clear of the digits (${JSON.stringify(face.delta)} against ${JSON.stringify(digits)})`);
-      if (face.delta.right <= digits.left + 0.5 || face.delta.left >= digits.right - 0.5) {
-        beside += 1;
-        // At the digits' vertical centre, or as near it as clears the glyph, no more than its height past their top or bottom.
-        const height = face.delta.bottom - face.delta.top;
-        assert.ok(face.delta.bottom >= digits.top - height - 0.5 && face.delta.top <= digits.bottom + height + 0.5, `${seat}: beside the total, level with the digits (${face.delta.top}–${face.delta.bottom} against ${digits.top.toFixed(1)}–${digits.bottom.toFixed(1)})`);
+      const centred = (face.delta.left + face.delta.right) / 2 - (face.score.left + face.score.right) / 2;
+      if (Math.abs(centred) <= 1 && face.delta.bottom <= digits.top + 0.5) {
+        above += 1;
       } else {
-        const off = (face.delta.left + face.delta.right) / 2 - (face.score.left + face.score.right) / 2;
-        assert.ok(Math.abs(off) <= 1, `${seat}: centred on the total (${off.toFixed(1)}px off)`);
-        assert.ok(face.delta.bottom <= digits.top + 0.5, `${seat}: above the digits`);
+        shoulder += 1;
+        // On the button that made it (odd tiles gained, even ones lost), at its top or bottom outer corner.
+        const [maker, other] = index % 2 ? [face.subtractDisc, face.addDisc] : [face.addDisc, face.subtractDisc];
+        const near = disc => Math.max(disc.left - face.delta.right, face.delta.left - disc.right, disc.top - face.delta.bottom, face.delta.top - disc.bottom);
+        assert.ok(near(maker) <= 0.5, `${seat}: on the shoulder of its button (${JSON.stringify(face.delta)} against ${JSON.stringify(maker)})`);
+        assert.ok(!overlaps(face.delta, other), `${seat}: clear of the other button`);
+        const middle = (face.delta.top + face.delta.bottom) / 2;
+        assert.ok(middle <= (maker.top + maker.bottom) / 2 - 0.25 * (maker.bottom - maker.top) || middle >= (maker.top + maker.bottom) / 2 + 0.25 * (maker.bottom - maker.top),
+          `${seat}: at the disc's top or bottom, not its middle`);
+        const outward = index % 2 ? (face.delta.left + face.delta.right) / 2 <= (maker.left + maker.right) / 2 : (face.delta.left + face.delta.right) / 2 >= (maker.left + maker.right) / 2;
+        assert.ok(outward, `${seat}: on the disc's outer side`);
       }
-      for (const part of ['far', 'farChip', 'strip', 'near', 'subtract', 'add']) assert.ok(!overlaps(face.delta, face[part]), `${seat}: clear of ${part}`);
+      if (face.pass) passes += 1;
+      for (const part of ['far', 'farChip', 'strip', 'near', 'pass', 'subtract', 'add']) assert.ok(!overlaps(face.delta, face[part]), `${seat}: clear of ${part}`);
     });
     const pill = await page.locator('.life-delta-value').evaluateAll((values) => {
       const box = document.querySelector('#board-controls').getBoundingClientRect();
@@ -557,9 +570,10 @@ async function checkDeltaPlace(t, engine) {
     assert.equal(pill, 0, `${view}: clear of the pill`);
     await page.clock.runFor(mergeWindow + deltaFade);
   }
-  assert.ok(beside > 0, 'some tight tiles put the delta beside the total');
+  assert.ok(passes > 0, 'the Pass showed beside some deltas');
+  assert.ok(above > 0 && shoulder > 0, `roomy tiles put the delta above the total (${above}), tight ones on a button's shoulder (${shoulder})`);
 }
 
 for (const [name, engine] of Object.entries(engines)) {
-  test(`${name}: the running delta sits centred above its total, or beside it where there's no room, never over the digits`, { timeout: 600000 }, t => checkDeltaPlace(t, engine));
+  test(`${name}: the running delta sits centred above its total, or on its button's shoulder where there's no room, never over the digits`, { timeout: 600000 }, t => checkDeltaPlace(t, engine));
 }

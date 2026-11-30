@@ -11,7 +11,7 @@
 - The Pixel 11 Pro has the same panel as the Pixel 10 Pro: 6.3", 2856 × 1280 at 495 ppi ([whatismyscreensize.com: 11 Pro](https://www.whatismyscreensize.com/device/pixel-11-pro), [10 Pro](https://www.whatismyscreensize.com/device/pixel-10-pro)). At the default 3× density, that's the 952 × 427 already in the `tests/sizes-*.test.mjs` checks (`tests/sizes-checks.mjs`). No published source gives the 11 Pro's CSS viewport, so check it on a device.
 - **Design and render at 952 × 427 first.** Every mock-up's lead frame uses this size.
 - 640 × 360 (the smallest real phone) and 568 × 320 (the stress test) must keep working:
-  - life totals, the −/+ halves and every 44px target always work;
+  - life totals, the life buttons and every 44px target always work;
   - secondary information gives way by the drop rules in §3.2.
 - Tablets scale up through `--grow`.
 
@@ -38,12 +38,11 @@
 
 ![Counters cells](renders/spec-counters.png)
 
-- **Life halves:**
-  - No button chrome.
-  - The − and + glyphs sit near the tile's outer edges: inset `5 × u` from each edge (`u` is defined in §3).
-  - Each half is still the whole touch area.
-  - A press washes the pressed half in `color-mix(in oklab, var(--seat) 17%, transparent)`, with a 28px radius on the inner corners. The glyph turns `--text`.
-  - The wash shows only while a finger is down, so it doesn't conflict with "no transparency" for colours at rest.
+- **Life buttons** (design/polish/LIFE-TARGETS-SPEC.md, options A and C; they replaced the life halves):
+  - A filled − and + disc on either side of the total, `--control-gap` from its digits: `--control-size` across (`clamp(44px, 18u, 74 × grow)`: 74px at 952 × 427, 44px at 568 × 320 with 6 players, 123px on an iPad), in the counter cells' `--cell-fill`, with the glyph in the seat colour at 0.44 of the disc. The total's size already leaves room for both, so no total shrinks for them. A disc is never taller than the total beside it (`--life-size`), down to 44px: where the totals give way to a mana row (§9) or to three digits, the discs give way with them, so no row has to clear a disc that sticks out past its total.
+  - Only the disc and a 4px ring round it (`::after`) count. The rest of the face, the total and the badge chips are inert.
+  - Pressed, the disc fills with `--cell-pressed` and the glyph turns `--text`. Glass gives the disc its glass edge and top highlight (`--life-edge`) and presses it to 96% on its spring; with less transparency or more contrast the edge is solid.
+  - A tap counts when the finger lifts. A press that slides 12px before its hold starts, or that the system cancels, counts nothing. A hold counts at 500ms, then every 100ms, until the finger lifts or leaves the tile (not the disc), and nothing on lift. A second finger on the same disc finishes the first press, counting it if it was a tap. Keyboard and assistive-technology clicks count once each.
 - **Counter and mana cells are circles** (decided). Reasons:
   - Physical counters (dice, tokens, beads) are round.
   - The pill's pressed state is a disc.
@@ -194,7 +193,7 @@ One fixed table, with no setting. The owner confirmed the full four-colour names
 **Never dropped, at any size including 568 × 320:**
 
 - the life total;
-- both −/+ halves;
+- both life buttons;
 - every count: poison, tax, energy, experience, rad and each commander damage chip, and the monarch's crown and the initiative's castle (§13);
 - the identity chip, and its colour indicator wherever the chip shows one;
 - every control: the Pass (§8), which is outside the rows and never gives way, the mana strip, map seats, counter cells, the pill.

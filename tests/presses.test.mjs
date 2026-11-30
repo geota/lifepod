@@ -116,11 +116,11 @@ async function checkHoldUnderDialog(t, engine) {
   await page.mouse.down();
   await page.clock.runFor(650);
   const held = (await liveGame(page)).scores[1];
-  assert.equal(held, 43, 'a tap and two repeats');
+  assert.equal(held, 42, 'two repeats, at 500ms and 600ms');
   await page.locator('#setup-button').evaluate(setup => setup.click());
   await page.clock.runFor(400);
   await page.mouse.up();
-  assert.equal((await liveGame(page)).scores[1], 43, 'the hold stops when settings opens');
+  assert.equal((await liveGame(page)).scores[1], 42, 'the hold stops when settings opens');
 }
 
 // ---- Keyboard focus through redraws (docs/review/ACCESSIBILITY.md M4) ------------------------------------------------
@@ -216,6 +216,112 @@ async function checkDoubleTapOnSettings(t, engine) {
   }
 }
 
+// ---- Life presses count when the finger lifts (design/polish/LIFE-TARGETS-SPEC.md §3.4) ---------------------------
+
+// Player 2's life, as the page holds it.
+const life2 = async page => (await liveGame(page)).scores[1];
+// A pointer event on a life button, as a finger sends it.
+const send = (locator, type, pointerId, extra = {}) => locator.dispatchEvent(type, { button: 0, pointerId, isPrimary: pointerId === 1, pointerType: 'touch', bubbles: true, ...extra });
+
+// A tap counts as the finger lifts, not as it lands. A press that slides 12px before its hold starts counts nothing,
+// and one that moves less still counts. A hold counts at holdDelay, then every 100ms, and nothing on lift.
+async function checkLifeOnLift(t, engine) {
+  const page = await openPage(t, engine, { clock: true });
+  const add = tile(page, 2).locator('.add');
+  const box = await add.boundingBox();
+  const centre = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+  await page.mouse.move(centre.x, centre.y);
+  await page.mouse.down();
+  await page.clock.runFor(100);
+  assert.equal(await life2(page), 40, 'nothing counts while the finger is down');
+  assert.equal(await add.getAttribute('data-pressed'), '', 'but the button looks pressed');
+  await page.mouse.up();
+  assert.equal(await life2(page), 41, 'the tap counts as the finger lifts');
+  await page.clock.runFor(900);
+
+  // 12px before the hold starts: no tap. 8px: still a tap.
+  for (const [distance, counts] of [[12, 0], [8, 1]]) {
+    const before = await life2(page);
+    await page.mouse.move(centre.x, centre.y);
+    await page.mouse.down();
+    await page.mouse.move(centre.x, centre.y - distance);
+    assert.equal(await add.getAttribute('data-pressed'), counts ? '' : null, `${distance}px: ${counts ? 'still pressed' : 'no longer pressed'}`);
+    await page.mouse.up();
+    await page.clock.runFor(900);
+    assert.equal(await life2(page) - before, counts, `a ${distance}px slide ${counts ? 'still taps' : 'counts nothing'}`);
+  }
+
+  // A hold: nothing before holdDelay, one then, one every 100ms, and nothing when it lifts.
+  const before = await life2(page);
+  await page.mouse.move(centre.x, centre.y);
+  await page.mouse.down();
+  await page.clock.runFor(holdDelay - 1);
+  assert.equal(await life2(page), before, 'nothing before the hold starts');
+  await page.clock.runFor(1);
+  assert.equal(await life2(page), before + 1, 'the hold counts as it starts');
+  await page.clock.runFor(300);
+  assert.equal(await life2(page), before + 4, 'then every 100ms');
+  // Once the hold has started, sliding doesn't stop it; only leaving the tile does.
+  await page.mouse.move(centre.x, centre.y - 30);
+  await page.clock.runFor(100);
+  assert.equal(await life2(page), before + 5, 'a slide during the hold keeps it going');
+  await page.mouse.up();
+  await page.clock.runFor(900);
+  assert.equal(await life2(page), before + 5, 'nothing on lift');
+}
+
+// A second finger on a button finishes the first press, counting it if it was a tap, then counts itself as it lifts;
+// the first finger's lift adds nothing more. A touch the system cancels counts nothing, and neither does one whose
+// pointer capture is lost. A stuck press (no pointerup) that a new touch finishes after it became a hold adds nothing.
+async function checkLifeFingers(t, engine) {
+  const page = await openPage(t, engine, { clock: true });
+  const add = tile(page, 2).locator('.add');
+  await send(add, 'pointerdown', 1);
+  await page.clock.runFor(60);
+  await send(add, 'pointerdown', 2);
+  assert.equal(await life2(page), 41, 'the second finger counts the first press');
+  await send(add, 'pointerup', 1);
+  assert.equal(await life2(page), 41, 'the first finger lifting adds nothing more');
+  await page.clock.runFor(60);
+  await send(add, 'pointerup', 2);
+  assert.equal(await life2(page), 42, 'the second finger counts as it lifts');
+  await page.clock.runFor(900);
+
+  for (const type of ['pointercancel', 'lostpointercapture']) {
+    await send(add, 'pointerdown', 3);
+    await page.clock.runFor(60);
+    await send(add, type, 3);
+    assert.equal(await add.getAttribute('data-pressed'), null, `${type}: the button no longer looks pressed`);
+    await page.clock.runFor(900);
+    assert.equal(await life2(page), 42, `${type}: counts nothing, and doesn't go on to hold`);
+  }
+
+  await send(add, 'pointerdown', 4);
+  await page.clock.runFor(holdDelay + 100);
+  assert.equal(await life2(page), 44, 'a stuck press holds');
+  await send(add, 'pointerdown', 5);
+  await send(add, 'pointerup', 5);
+  assert.equal(await life2(page), 45, 'the next touch finishes it, adding only its own tap');
+}
+
+// Keyboards and assistive technology activate a life button with one click, with no pointer events before it (a
+// screen reader's double tap on Android, Switch Control, Voice Control): each counts exactly once.
+async function checkLifeClicks(t, engine) {
+  const page = await openPage(t, engine, { clock: true });
+  const add = tile(page, 2).locator('.add');
+  await add.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await life2(page), 41, 'Enter');
+  await page.keyboard.press('Space');
+  assert.equal(await life2(page), 42, 'Space');
+  await add.dispatchEvent('click');
+  assert.equal(await life2(page), 43, 'an assistive click');
+  // A finger's tap and the click that follows it count once.
+  await page.clock.runFor(900);
+  await add.tap();
+  assert.equal(await life2(page), 44, 'a tap and its click');
+}
+
 for (const [name, engine] of Object.entries(engines)) {
   test(`${name}: a double tap on Settings changes nothing in the page it opens`, t => checkDoubleTapOnSettings(t, engine));
   test(`${name}: an extra tap on the mana strip spends nothing else and takes no life`, t => checkStripBurst(t, engine));
@@ -224,4 +330,7 @@ for (const [name, engine] of Object.entries(engines)) {
   test(`${name}: a hold stops when a dialog opens over it`, t => checkHoldUnderDialog(t, engine));
   test(`${name}: keyboard focus stays on chips that survive a redraw, and moves nearby from ones that go`, t => checkFocusThroughRedraws(t, engine));
   test(`${name}: spending the last mana from the keyboard keeps focus on the tile`, t => checkLastManaFocus(t, engine));
+  test(`${name}: a life tap counts as the finger lifts, a slide cancels it, and a hold counts from half a second`, t => checkLifeOnLift(t, engine));
+  test(`${name}: a second finger finishes a life press, and a cancelled one counts nothing`, t => checkLifeFingers(t, engine));
+  test(`${name}: a keyboard or assistive click on a life button counts once`, t => checkLifeClicks(t, engine));
 }

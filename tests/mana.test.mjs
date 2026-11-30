@@ -348,15 +348,16 @@ async function checkManaRows(t, engine) {
 }
 
 // Where even the totals at their floor can't make room for a row of its own, the chip sits under the far row (a
-// Larger Badge size on an 852 × 393 phone at 4 players), and where even that can't fit, it ends the near row, the last
-// resort: every counter on, the monarch, the initiative and the first player's flag at 5 or 6 players on 568 × 320.
+// Larger Badge size on 568 × 320 at 4 players; the 852 × 393 phone this used now has room for the folded chip's row,
+// since the life buttons give way with the totals, LIFE-TARGETS-SPEC.md), and where even that can't fit, it ends the
+// near row, the last resort: every counter on, the monarch, the initiative and the first player's flag at 5 or 6
+// players on 568 × 320.
 async function checkManaFallbacks(t, engine) {
-  const page = await openPage(t, engine, { viewport: { width: 852, height: 393 } });
+  const page = await openPage(t, engine, { viewport: { width: 568, height: 320 } });
   await seedGame(page, busyManaGame(4, [2, 3, 1, 4, 2, 1], { badgeSize: 'larger' }));
-  await checkManaBoard(page, '852 × 393, 4 players, Larger badges', ['far']);
+  await checkManaBoard(page, '568 × 320, 4 players, Larger badges', ['far']);
   await page.locator('.mana-far .strip-chip').filter({ visible: true }).first().tap();
   assert.equal(await mode(page), 'mana', 'the chip under the far row opens mana mode');
-  await page.setViewportSize({ width: 568, height: 320 });
   for (const count of [5, 6]) {
     await seedGame(page, busyManaGame(count, [1, 0, 2, 3, 0, 1], {
       counters: { commander: true, poison: true, energy: true, experience: true, rad: true, monarch: true, initiative: true },

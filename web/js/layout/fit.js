@@ -508,6 +508,8 @@ function fitStrips() {
 // mana row, and to two thirds, its floor, for the folded chip there or under the far row. Never below the 2rem that's
 // the smallest total CSS draws, or its own size.
 const scoreFloor = { row: 0.75, chip: 2 / 3, least: 32 };
+// The life buttons' floor, --tap-min in css/tokens.css.
+const tapMin = 44;
 // The totals' own size this fit, read once before any shrinks them.
 let naturalScore = 0;
 
@@ -571,7 +573,9 @@ function scoreRoom(player) {
   const out = /** @type {HTMLElement} */ (face.querySelector('.out-tag'));
   const hang = out.offsetWidth ? box(out).bottom - box(/** @type {HTMLElement} */ (face.querySelector('.controls'))).bottom : 0;
   const middle = face.offsetHeight / 2;
-  const half = Math.max(0, ...buttons.map(button => button.bottom - button.top)) / 2;
+  // A life button is never taller than its total, down to its 44px floor (css/tile.css's --life-size), and centred on it,
+  // so wherever the total clears the rows, so does the button; it only needs its own room at that floor.
+  const half = Math.min(tapMin, ...buttons.map(button => button.bottom - button.top)) / 2;
   return {
     // A near row that even its last resorts left on three lines (the busiest boards, beside the Pass) sets the totals'
     // size too, so they keep clear of it.

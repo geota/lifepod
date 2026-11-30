@@ -269,16 +269,16 @@ function audit() {
   const facts = { dialog: dialog?.id ?? null, mode: document.querySelector('#board').dataset.mode ?? null, drop: document.querySelector('#board').dataset.drop ?? '' };
   facts.focus = document.activeElement ? `${name(document.activeElement)} "${document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent.trim().slice(0, 30)}"` : null;
 
-  // 1. Targets under 44px. The life halves' touch area is the ::after half; the Pass and chips have a 64 × 44 ::after.
+  // 1. Targets under 44px. A life disc's touch area is its ::after, 4px round it; the Pass and chips have a 64 × 44
+  // ::after.
   const targets = [...scope.querySelectorAll('button, [role="switch"], label.switch-row, input:not([type="checkbox"])')]
-    .filter(el => visible(el) && !el.closest('[inert]') && !el.matches('.switch-row input'));
+  .filter(el => visible(el) && !el.closest('[inert]') && !el.matches('.switch-row input'));
   for (const el of targets) {
     let w = el.offsetWidth, h = el.offsetHeight;
     const after = getComputedStyle(el, '::after');
     if (after.content !== 'none' && after.position === 'absolute' && !el.matches('.pill-button')) {
       w = Math.max(w, parseFloat(after.width) || 0); h = Math.max(h, parseFloat(after.height) || 0);
     }
-    if (el.matches('.controls button')) { const face = el.closest('.player-face'); w = face.offsetWidth / 2; h = face.offsetHeight; }
     if (w < 43.5 || h < 43.5) add('target', `${who(el)}${name(el)} ${px(w)}×${px(h)}`);
   }
 
@@ -389,6 +389,9 @@ function audit() {
     score: '.controls .score',
     out: '.controls .out-tag',
     glyphs: '.controls button .icon',
+    // The life buttons' discs (LIFE-TARGETS-SPEC.md §3.1), and a life burst's running delta where one shows.
+    discs: '.controls button',
+    delta: '.life-delta:not([hidden]) .life-delta-value',
     near: '.badges.near > *',
     far: '.badges.far > *',
     strip: '.mana-strip > *, .mana-far > *',
@@ -402,7 +405,9 @@ function audit() {
   const pairs = [['score', 'near'], ['score', 'far'], ['score', 'strip'], ['score', 'glyphs'], ['glyphs', 'near'], ['glyphs', 'far'], ['glyphs', 'strip'], ['near', 'far'], ['strip', 'far'],
     ['out', 'near'], ['out', 'far'], ['out', 'strip'], ['strip', 'near'],
     ['reminder', 'score'], ['reminder', 'glyphs'], ['reminder', 'out'], ['reminder', 'far'], ['reminder', 'strip'],
-    ['pass', 'near'], ['pass', 'strip'], ['pass', 'reminder'], ['pass', 'score'], ['pass', 'glyphs'], ['pass', 'out'], ['pass', 'far']];
+    ['pass', 'near'], ['pass', 'strip'], ['pass', 'reminder'], ['pass', 'score'], ['pass', 'glyphs'], ['pass', 'out'], ['pass', 'far'],
+    ['discs', 'score'], ['discs', 'near'], ['discs', 'far'], ['discs', 'strip'], ['discs', 'out'], ['discs', 'reminder'], ['discs', 'pass'],
+    ['delta', 'glyphs'], ['delta', 'near'], ['delta', 'far'], ['delta', 'strip'], ['delta', 'pass']];
   const sizesBy = {};
   const note = (key, value) => { (sizesBy[key] ??= []).push(value); };
   for (const player of players) {
@@ -632,11 +637,11 @@ async function shots() {
         await page.screenshot({ path: `${outDir}${file}` });
         record({ size, count: 6, seed: `commander, show ${parts.join('+') || 'none'}`, mode: 'rest', shot: file }, await page.evaluate(audit));
       }
-      // Pressed states: a life half and a counter cell held down.
+      // Pressed states: a life button and a counter cell held down.
       await load(page, seeds.everything(4));
       await page.locator('.player .add').nth(1).evaluate(el => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 9, button: 0 })));
       await settle(page);
-      await page.screenshot({ path: `${outDir}target-4p-pressed-half.png` });
+      await page.screenshot({ path: `${outDir}target-4p-pressed-life.png` });
       await page.locator('.player .add').nth(1).evaluate(el => el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 9, button: 0 })));
       // Focus ring on a tile control after Tab.
       await load(page, seeds.everything(4));
