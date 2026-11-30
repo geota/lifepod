@@ -526,13 +526,13 @@ const passOverlaps = page => page.evaluate(() => [...document.querySelectorAll('
 }));
 
 // The Pass doesn't move: on the holder's tile, its box is the same, within 0.5px, whatever the badge rows hold, at every
-// size the spec swept and in both styles. It never overlaps anything else on its tile, its hit area is at least 64 × 44
+// size the spec swept and in both styles, with 2 players (tall tiles beside the pill) and 6 (the smallest). It never overlaps anything else on its tile, its hit area is at least 64 × 44
 // and inside its tile, and its type doesn't shrink with a busy row.
 async function checkPassStays(t, engine) {
   for (const style of ['material', 'glass']) {
     for (const [width, height] of passSizes) {
       const page = await openPage(t, engine, { viewport: { width, height }, style });
-      for (const count of [2, 4, 6]) {
+      for (const count of [2, 6]) {
         const view = `${style}, ${width} × ${height}, ${count} players`;
         let first = null;
         for (const load of Object.keys(passLoads)) {

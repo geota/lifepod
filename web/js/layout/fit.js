@@ -138,7 +138,7 @@ let nearCap = null;
 /** @param {number} level */
 function fitAroundStrips(level) {
   const rows = badgeRows('near');
-  const shrunk = board.querySelector('.near-edge')?.style.getPropertyValue(sizeProperties.near);
+  const shrunk = /** @type {HTMLElement | null} */ (board.querySelector('.near-edge'))?.style.getPropertyValue(sizeProperties.near);
   if (!rows.length || !shrunk || ![...board.children].some(player => ['far', 'near'].includes(/** @type {HTMLElement} */ (player).dataset.strip ?? ''))) return;
   const drawn = () => Math.min(...badgeRows('near').map(row => parseFloat(getComputedStyle(row).fontSize)));
   /** @param {number | null} cap */
@@ -153,15 +153,20 @@ function fitAroundStrips(level) {
     return drawn();
   };
   let best = { cap: /** @type {number | null} */ (null), drawn: drawn() };
-  // Reading the smaller sizes resets the near row's type, so the board is fitted again at the end whatever wins.
+  // Reading the smaller sizes resets the near row's type, which is put back if no try can win.
+  const edge = /** @type {HTMLElement} */ (board.querySelector('.near-edge'));
+  const kept = [sizeProperties.near, fullProperties.near].map(property => [property, edge.style.getPropertyValue(property)]);
   const caps = smallerFullSizes('near', rows[0]);
   let last = /** @type {number | null | undefined} */ (undefined);
   for (const cap of caps) {
+    // A try draws no larger than the full type it starts from, so one no larger than the best can't win.
+    if (cap <= best.drawn + 0.01) break;
     const next = fitFrom(cap);
     last = cap;
     if (next > best.drawn + 0.01) best = { cap, drawn: next };
   }
-  if (last === undefined || best.cap !== last) fitFrom(best.cap);
+  if (last === undefined) for (const [property, value] of kept) setEdges('near', property, value);
+  else if (best.cap !== last) fitFrom(best.cap);
 }
 
 // How large a badge row may grow at a larger Badge size (css/tile.css): one row, 1.7em tall, between each edge and the
@@ -192,6 +197,9 @@ function measureBadgeRoom() {
   // on a hidden copy at the type the strip has now (the same full type), outside the board so the board itself doesn't
   // change, with half a pixel to spare for rounding.
   const size = parseFloat(getComputedStyle(/** @type {HTMLElement} */ (board.querySelector('.mana-strip') ?? board)).fontSize);
+  // Measured again only when the type or the loaded fonts change.
+  const key = `${size} ${loadedFaces()}`;
+  if (key === passMeasured) return;
   const probe = element('button', 'pass-button start', manaIcon('untap'), 'Start');
   probe.style.visibility = 'hidden';
   probe.style.fontSize = `${size}px`;
@@ -201,9 +209,12 @@ function measureBadgeRoom() {
   const width = Math.max(start, probe.getBoundingClientRect().width);
   probe.remove();
   const ems = String(Math.ceil((width + passSpare) / size * 1000) / 1000);
-  if (width && size && board.style.getPropertyValue('--pass-em') !== ems) board.style.setProperty('--pass-em', ems);
+  if (!width || !size) return;
+  passMeasured = key;
+  if (board.style.getPropertyValue('--pass-em') !== ems) board.style.setProperty('--pass-em', ems);
 }
 const passSpare = 0.5;
+let passMeasured = '';
 
 // Writes each side's drop tokens on the tiles' edges: the near row's on .near-edge, the far row's on .far-edge. Written
 // there rather than on #board, a fit's trial steps restyle only the rows (PERFORMANCE.md F1).
