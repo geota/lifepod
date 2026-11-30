@@ -26,7 +26,7 @@ const modeIntros = {
   colours: 'Tile colours. Choose a colour on each tile, then Done in the centre',
   identity: 'Identities. Choose each player\'s colours, then Done in the centre',
   rotate: 'Rotate seats. Press a tile to turn it clockwise, then Done in the centre',
-  first: 'Who goes first? Press Me first on a tile, or Pick at random in the centre',
+  first: 'Who goes first? Press Me first on a tile, Pick at random in the centre, or Roll dice',
 };
 /** @type {Record<Exclude<BoardMode, null>, string>} */
 const modeNames = {

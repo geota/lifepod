@@ -370,7 +370,7 @@ The sheet is `min(600px, 100% − 32px)` wide and 348px tall, so it fits the tar
 - **Who goes first?** opens automatically:
   - on every new game while Turns isn't Off;
   - when Turns changes from Off to on (decided: the game needs a first player).
-  - Each tile offers "Me first". The pill holds a shuffle button (a random pick from `crypto.getRandomValues`, highlighting tiles in turn for about 0.8s) and ✕ to skip.
+  - Each tile offers "Me first". The pill holds a shuffle button (a random pick from `crypto.getRandomValues`, highlighting tiles in turn for about 0.8s) the dice (tables usually roll for it; closing the dice page comes back to the question) and ✕ to skip. The dice button opens as the finger lifts and skips the click after another press, since it takes the round button's place when the round button opens the question.
   - Skipping leaves no first player: no flag, round 1, and in Turn by turn no active tile until someone taps a tile's **Start** (the untap symbol and "Start", in the Pass's corner; "Pass" is only ever on the active tile).
 - **Play order is clockwise on screen, which is passing to the left:**
 

@@ -100,6 +100,23 @@ for (const [name, engine] of Object.entries(engines)) {
     }
   });
 
+  // A table usually rolls to go first, so the dice stay in the pill while it asks, and closing them goes back to asking.
+  test(`${name}: Who goes first? keeps the dice in the pill`, async (t) => {
+    const page = await openPage(t, engine, { game: { ...busyGame(), turn: { first: null, active: null, round: 1 } } });
+    await button(page, 'Round 1. Choose who goes first').click();
+    assert.equal(await mode(page), 'first');
+    await button(page, 'Roll dice').click();
+    await eventually(() => page.locator('#dice').evaluate(dialog => dialog.open), true, 'the dice open over the question');
+    await page.locator('#dice-roll').click();
+    await page.evaluate(() => window.closeOpenDialog());
+    await eventually(() => page.locator('#dice').evaluate(dialog => dialog.open), false);
+    assert.equal(await mode(page), 'first', 'closing the dice goes back to who goes first');
+    assert.equal((await saved(page)).turn.first, null, 'a roll picks nobody');
+    await button(page, 'Me first, Player 2').click();
+    await eventually(async () => (await saved(page)).turn.first, 1);
+    assert.equal(await button(page, 'Roll dice').isVisible(), true, 'the dice stay in the pill at rest');
+  });
+
   // WCAG 2.5.2: "Me first" and "Pick at random" act when the finger lifts on them, so sliding off cancels.
   test(`${name}: sliding off Me first or Pick at random cancels them`, async (t) => {
     const page = await openPage(t, engine, { clock: true, game: { ...busyGame(), turn: { first: null, active: null, round: 1 } } });
@@ -258,7 +275,7 @@ for (const [name, engine] of Object.entries(engines)) {
     await page.keyboard.press('ArrowRight');
     await page.locator('#save-setup').click();
     await eventually(() => mode(page), 'first', 'a new game asks who goes first');
-    assert.equal(await announced(page), 'New game, 5 players at 40 life. Who goes first? Press Me first on a tile, or Pick at random in the centre');
+    assert.equal(await announced(page), 'New game, 5 players at 40 life. Who goes first? Press Me first on a tile, Pick at random in the centre, or Roll dice');
     await button(page, 'Me first, Player 2').click();
     assert.equal(await announced(page), 'Player 2, Sky, goes first');
     await page.clock.runFor(1000);

@@ -26,7 +26,7 @@ export function trackShown() {
 }
 
 // The centre pill: the round, commander damage, counters and mana (or Track), Undo, card lookup, dice and setup at rest; Track's
-// tabs, Undo, save and ✕ while editing.
+// tabs, Undo, save and ✕ while editing; Pick at random, dice and Skip while choosing who goes first.
 export function syncPill() {
   // A form the board asked for while a mode was open is taken now that the board is at rest.
   settlePillForm();
@@ -43,7 +43,8 @@ export function syncPill() {
   // Each tab hides with its list, so the pill counts only the buttons it shows.
   for (const tab of trackTabButtons) tab.hidden = trackTabList.hidden || !trackTabs(game).includes(/** @type {TrackTab} */ (tab.dataset.tab));
   lookupButton.hidden = boardMode !== null;
-  diceButton.hidden = boardMode !== null;
+  // Dice stay out while picking who goes first, since a table usually rolls for it.
+  diceButton.hidden = boardMode !== null && !first;
   setupButton.hidden = editing || first;
   shuffleButton.hidden = !first;
   undoButton.hidden = boardMode !== null && !editing;

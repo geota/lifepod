@@ -9,6 +9,7 @@ import { haptic, reducedMotion } from '../state/platform.js';
 import { showDialog } from '../actions/dialog.js';
 import { game, saveGame, syncBackHandling } from '../state/state.js';
 import { diceButton, element } from '../ui/dom.js';
+import { bindRelease } from '../ui/press.js';
 
 const diceDialog = /** @type {HTMLDialogElement} */ (document.querySelector('#dice'));
 const diceStage = /** @type {HTMLButtonElement} */ (document.querySelector('#dice-stage'));
@@ -149,7 +150,9 @@ function followBoard() {
 new MutationObserver(followBoard).observe(app, { attributes: true, attributeFilter: ['data-board-turn'] });
 // It opens facing the near long side; the flip turns the whole page for the far side, as in settings. With two players,
 // who sit at the short ends, the die and its result turn to face them (data-ends).
-diceButton.addEventListener('click', () => {
+// It opens as the finger lifts, and skips the click after another button's press: on "Who goes first?" the dice take
+// the round button's place in the pill, so the click after a tap that opened it would otherwise open the dice.
+bindRelease(diceButton, () => {
   followBoard();
   diceDialog.toggleAttribute('data-ends', game.scores.length === 2);
   diceDialog.removeAttribute('data-flipped');

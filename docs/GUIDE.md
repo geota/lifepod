@@ -74,7 +74,7 @@ Settings, Rotate seats, tile colours and identities aren't undone: they toggle b
 
 ## Turns
 
-Set **Turns** in Settings → **Track** to follow the game's turns: **Off** (the default), **Rounds** or **Turn by turn**. Each new game while Turns is on, and switching Turns on in a game with nobody first, opens "Who goes first?": tap **Me first** on your tile, tap the center shuffle to pick at random, or ✕ to skip. Play goes clockwise on screen, which is passing to the left, whatever the seat rotations.
+Set **Turns** in Settings → **Track** to follow the game's turns: **Off** (the default), **Rounds** or **Turn by turn**. Each new game while Turns is on, and switching Turns on in a game with nobody first, opens "Who goes first?": tap **Me first** on your tile, tap the center shuffle to pick at random, roll for it with the dice beside the shuffle, or ✕ to skip. Play goes clockwise on screen, which is passing to the left, whatever the seat rotations.
 
 With **Turn by turn**, the active player's tile lifts toward their colour inside a ring, and **Pass**, with the untap symbol, sits in its bottom-right corner as that player looks at it, always in the same spot whatever else the tile shows: tap it when your turn ends and play passes to the next player who isn't out, with the round going up when play comes back round to the first player, who keeps a small flag. Hold it to step back one turn. If nobody's turn has started, every tile of a player who is still in has **Start** in that corner until someone starts theirs. With **Rounds**, the first player's flag and the round sit in that corner instead: tap it as each round starts, or hold it to go back one.
 
