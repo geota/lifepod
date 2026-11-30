@@ -362,9 +362,9 @@ async function checkManaFallbacks(t, engine) {
       counters: { commander: true, poison: true, energy: true, experience: true, rad: true, monarch: true, initiative: true },
       experience: Array(count).fill(10), rad: Array(count).fill(14), initiative: 0,
     }));
-    // The Pass's room on its holder's near row (PASS-SPEC.md §3.2) can leave a tile room for the chip under the far row
-    // rather than the last resort.
-    await checkManaBoard(page, `568 × 320, ${count} players, every counter`, ['near', 'far', 'row']);
+    // The Pass's room on its holder's near row (PASS-SPEC.md §3.2) can take that row onto three lines, and the totals then
+    // shrink to clear it, which can leave other tiles room to fold their strips or put the chip under the far row.
+    await checkManaBoard(page, `568 × 320, ${count} players, every counter`, ['near', 'far', 'fold', 'row']);
   }
 }
 

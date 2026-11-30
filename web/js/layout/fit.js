@@ -186,19 +186,24 @@ function measureBadgeRoom() {
   };
   set('--far-room', far);
   set('--near-room', near);
-  // The room the Pass keeps on its holder's near row (design/polish/PASS-SPEC.md §3.2) is "Start", its widest word, at
-  // the near row's full type, and the row's gap (css/badges.css's --pass-room). Its width in ems goes on #board as
-  // --pass-em, so the room follows the full type as the fit tries a smaller Badge size's. Measured on a hidden copy at
-  // 100px, rounded up a pixel, outside the board, so the board itself doesn't change.
+  // The room the Pass keeps on its holder's near row (design/polish/PASS-SPEC.md §3.2) is the wider of "Start" and
+  // "Pass" (about the same) at the near row's full type, and the row's gap (css/badges.css's --pass-room). Its width in
+  // ems goes on #board as --pass-em, so the room follows the full type as the fit tries a smaller Badge size's. Measured
+  // on a hidden copy at the type the strip has now (the same full type), outside the board so the board itself doesn't
+  // change, with half a pixel to spare for rounding.
+  const size = parseFloat(getComputedStyle(/** @type {HTMLElement} */ (board.querySelector('.mana-strip') ?? board)).fontSize);
   const probe = element('button', 'pass-button start', manaIcon('untap'), 'Start');
   probe.style.visibility = 'hidden';
-  probe.style.fontSize = '100px';
+  probe.style.fontSize = `${size}px`;
   document.body.append(probe);
-  const width = probe.offsetWidth;
+  const start = probe.getBoundingClientRect().width;
+  /** @type {Text} */ (probe.lastChild).data = 'Pass';
+  const width = Math.max(start, probe.getBoundingClientRect().width);
   probe.remove();
-  const ems = String(Math.ceil(width + 1) / 100);
-  if (width && board.style.getPropertyValue('--pass-em') !== ems) board.style.setProperty('--pass-em', ems);
+  const ems = String(Math.ceil((width + passSpare) / size * 1000) / 1000);
+  if (width && size && board.style.getPropertyValue('--pass-em') !== ems) board.style.setProperty('--pass-em', ems);
 }
+const passSpare = 0.5;
 
 // Writes each side's drop tokens on the tiles' edges: the near row's on .near-edge, the far row's on .far-edge. Written
 // there rather than on #board, a fit's trial steps restyle only the rows (PERFORMANCE.md F1).
@@ -538,6 +543,9 @@ function scoreRoom(player) {
   const middle = face.offsetHeight / 2;
   const half = Math.max(0, ...buttons.map(button => button.bottom - button.top)) / 2;
   return {
+    // A near row that even its last resorts left on three lines (the busiest boards, beside the Pass) sets the totals'
+    // size too, so they keep clear of it.
+    crowded: rowLines(/** @type {HTMLElement} */ (face.querySelector('.badges.near'))) > 2,
     player, mana, low: middle - highest(near) + hang, high: middle - lowest(far),
     buttonLow: middle - Math.min(highest(near.filter(beside)), highest(near) - hang) + half, buttonHigh: middle - lowest(far.filter(beside)) - half,
   };
@@ -571,7 +579,7 @@ function sharedRoom(rooms) {
 // its own, that leaves each tile's mana row and the rest of its rows clear, with each total and its − and + buttons moved
 // toward the far row as little as that needs. Tiles whose far rows share a line move theirs alike, so a board row's
 // totals stay in line, unless that alone would take the totals below their floor. Only tiles with mana on a row of its
-// own, or under the far row, set the size; the others follow their line's lift as far as their own rows allow. Returns the
+// own, or under the far row, set the size, with any whose near row is on three lines; the others follow their line's lift as far as their own rows allow. Returns the
 // tile with mana that would take the totals below their floor, or that a total would still cover, or null.
 function fitScore() {
   const players = /** @type {HTMLElement[]} */ ([...board.children]).filter(player => player.offsetParent !== null);
@@ -595,7 +603,7 @@ function fitScore() {
   /** @type {Map<ReturnType<typeof scoreRoom>, ReturnType<typeof sharedRoom>['lift']>} */
   const lifts = new Map();
   for (const group of groups.values()) {
-    const setters = group.filter(room => room.mana);
+    const setters = group.filter(room => room.mana || room.crowded);
     if (!setters.length) continue;
     const shared = sharedRoom(setters);
     const alone = Math.min(...setters.map(fits));
@@ -607,7 +615,7 @@ function fitScore() {
   rooms.forEach((room, index) => {
     // A tile without mana follows its line's lift as far as its own rows let it, and otherwise stays put.
     const wanted = lifts.get(room)?.(size) ?? 0;
-    const lift = room.mana ? wanted : own.get(room)?.lift(size, wanted) ?? 0;
+    const lift = room.mana || room.crowded ? wanted : own.get(room)?.lift(size, wanted) ?? 0;
     const controls = /** @type {HTMLElement} */ (scores[index].parentElement);
     setStyle(controls, '--score-size', size < naturalScore - 0.05 ? `${size}px` : '');
     setStyle(controls, '--score-lift', Math.abs(lift) >= 0.05 ? `${Math.round(lift * 10) / 10}px` : '');

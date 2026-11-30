@@ -154,13 +154,15 @@ function nearStep(drops) {
 
 // The busiest game today, with every counter on and the identity chip showing all three parts. The far row stays
 // at full size on the target phone and the smallest real phone, and the near row goes no further than the worst
-// case in design/polish/SPEC.md §3.2: the names (step 1) on the target. At the stress size nothing is hidden or
-// clipped whatever the platform's font. With only poison and tax on, both rows stay at full size on phones.
+// case in design/polish/SPEC.md §3.2: the names (step 1) on the target, measured in Roboto. In San Francisco (WebKit),
+// whose "Pass" is wider, the room the holder's row keeps for it can take the symbol there too (step 2). At the stress
+// size nothing is hidden or clipped whatever the platform's font. With only poison and tax on, both rows stay at full size on phones.
 async function checkWorstCase(t, engine) {
   for (const count of [4, 6]) {
     const page = await openBoard(t, engine, worstGame(count, { turns: true }), { width: 952, height: 427 });
     await addCoverCheck(page);
-    for (const [width, height, far, nearLimit] of [[952, 427, true, 1], [640, 360, true, 4], [568, 320, false, 4]]) {
+    const target = engine.name() === 'webkit' ? 2 : 1;
+    for (const [width, height, far, nearLimit] of [[952, 427, true, target], [640, 360, true, 4], [568, 320, false, 4]]) {
       await resize(page, width, height);
       const view = `${count} players, ${width} × ${height}`;
       const drops = await readDrops(page);
@@ -298,18 +300,18 @@ async function checkSteps(t, engine) {
 // mark is enough beside the indicator), then a second line, then smaller type, down to 9px (or the type first, where
 // two lines would cover the totals). The identity chip never goes, and nor does its indicator. Without the indicator
 // the symbol is the chip's only colour mark, so it stays; a chip that shows only the name keeps it. The order holds
-// with only poison and tax on, from the smallest real phone down, and with every counter on, from the target phone
+// with only poison and tax on, from the smallest real phone down, and with every counter on, from a little wider than the target phone
 // down, and with two players, whose tall tiles leave room for a second line.
 async function checkNearSteps(t, engine) {
   const symbolName = { indicator: false, symbol: true, name: true };
   const nameOnly = { indicator: false, symbol: false, name: true };
   const passes = [
-    [6, allParts, 'all three parts', false, 640, 10, 340], [6, symbolName, 'symbol and name', false, 640, 10, 340], [6, nameOnly, 'name only', false, 640, 10, 360],
-    [6, allParts, 'every counter, all three parts', true, 952, 8, 340], [6, symbolName, 'every counter, symbol and name', true, 952, 8, 340],
+    [6, allParts, 'all three parts', false, 640, 10, 360], [6, symbolName, 'symbol and name', false, 640, 10, 360], [6, nameOnly, 'name only', false, 640, 10, 380],
+    [6, allParts, 'every counter, all three parts', true, 1104, 8, 360], [6, symbolName, 'every counter, symbol and name', true, 1104, 8, 360],
     [2, allParts, 'two players, every counter, all three parts', true, 952, 16],
   ];
   // Each pass narrows below every supported screen (the smallest landscape one is 568 × 320): two players to 290px, six
-  // to 340px (340 × 191), and six showing only the long names to 360px. Narrower than that, a 6-player tile is too
+  // to 360px (360 × 203), and six showing only the long names to 380px. Narrower than that, a 6-player tile is too
   // narrow for its busiest near row at the 9px floor beside the Pass, whose room its holder's row keeps (PASS-SPEC.md
   // §3.2).
   for (const [count, show, label, everyCounter, start, step, narrowest = 290] of passes) {
