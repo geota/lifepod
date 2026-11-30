@@ -6,21 +6,21 @@
 import { trackedDesignations } from '../logic/rules.js';
 import { toasts } from '../state/history.js';
 import { game, shownReminders } from '../state/state.js';
-import { board, boardControls } from '../ui/dom.js';
+import { board, boardControls, element, manaIcon } from '../ui/dom.js';
 import { placeLifeDeltas } from './delta.js';
 
 // Auto-drop (design/polish/SPEC.md §3.2): what gives way, first to go first, when a badge row is wider than its
-// tile. Each row first drops words and marks: on the near row the identity's name, the turn chip's word "Turn" and the
-// hint's "Pass it on" (leaving the untap symbol and "T" with the round), then the identity's symbol where the indicator
-// also shows. The indicator always stays and the identity chip never goes: a chip that shows only the name keeps it. On
-// the far row, the sword. A drop hides something on every tile (CSS reads its token from data-drop on each tile's edge,
+// tile. Each row first drops words and marks: on the near row the identity's name and the hint's "Pass it on" (leaving
+// its icon and arrow), then the identity's symbol where the indicator also shows. The Pass isn't in a row, so it never
+// gives way (design/polish/PASS-SPEC.md §3.1). The indicator always stays and the identity chip never goes: a chip that
+// shows only the name keeps it. On the far row, the sword. A drop hides something on every tile (CSS reads its token from data-drop on each tile's edge,
 // and #board's data-drop lists them all once a fit is done). Then come
 // the row's last resorts (lastResorts): wrapping onto a second line, growing toward the total, then shrinking the type,
 // no smaller than typeFloor. A side whose second line would cover a total or its glyphs shrinks first and wraps last.
 // Counts, the monarch's crown and the initiative's castle never give way.
 const dropSteps = {
   near: [
-    { drop: 'name', selector: '.ci-chip :is(.ci, .id-symbol) ~ .id-name, .turn-chip .turn-word, .pass-chip .pass-word' },
+    { drop: 'name', selector: '.ci-chip :is(.ci, .id-symbol) ~ .id-name, .pass-chip .pass-word' },
     { drop: 'symbol', selector: '.ci-chip .ci ~ .id-symbol' },
   ],
   far: [{ drop: 'sword', selector: '.sword' }],
@@ -103,19 +103,65 @@ function fitBadgeRows() {
   layoutStats.fits++;
   resetScore();
   measureBadgeRoom();
-  for (const player of /** @type {HTMLCollectionOf<HTMLElement>} */ (board.children)) {
-    if (/** @type {HTMLElement} */ (player.querySelector('.mana-strip')).hidden) delete player.dataset.strip;
-    else player.dataset.strip = 'row';
-  }
+  const levels = dropLevels;
+  stripsOnRows();
   fitBadgeSide('near');
   fitBadgeSide('far');
   fitStrips();
+  fitAroundStrips(levels.near);
   // A turn reminder's place depends on how tall the near edge came out.
   for (const index of new Set([...shownReminders.keys(), ...toasts.keys()])) placeReminders(board.children[index]);
   // A running delta sits above its total, wherever the fit left it.
   placeLifeDeltas();
   syncBoardDrops();
   fitted = fitInputs();
+}
+
+// Every mana strip on its own row, where each starts a fit.
+function stripsOnRows() {
+  for (const player of /** @type {HTMLCollectionOf<HTMLElement>} */ (board.children)) {
+    if (/** @type {HTMLElement} */ (player.querySelector('.mana-strip')).hidden) delete player.dataset.strip;
+    else player.dataset.strip = 'row';
+  }
+}
+
+// The largest full type the near row starts from (null for its Badge size's own) while fitAroundStrips tries a smaller
+// Badge size's.
+/** @type {number | null} */
+let nearCap = null;
+
+// Badge size stays monotonic around the mana strips too (fitBadgeSide): at a larger size the strips' larger type can
+// leave no room for a folded chip on its row, so it falls back under the far row or to the end of the near row, and the
+// near row then shrinks below what a smaller size draws. So where a strip fell back and the near row shrank, the fit
+// tries the rows and strips again from each smaller size's full type, and keeps whichever draws the near row largest
+// (the larger size on a tie). `level` is the near row's drop level before this fit, which each try starts from.
+/** @param {number} level */
+function fitAroundStrips(level) {
+  const rows = badgeRows('near');
+  const shrunk = board.querySelector('.near-edge')?.style.getPropertyValue(sizeProperties.near);
+  if (!rows.length || !shrunk || ![...board.children].some(player => ['far', 'near'].includes(/** @type {HTMLElement} */ (player).dataset.strip ?? ''))) return;
+  const drawn = () => Math.min(...badgeRows('near').map(row => parseFloat(getComputedStyle(row).fontSize)));
+  /** @param {number | null} cap */
+  const fitFrom = (cap) => {
+    nearCap = cap;
+    dropLevels = { ...dropLevels, near: level };
+    resetScore();
+    stripsOnRows();
+    fitBadgeSide('near');
+    fitStrips();
+    nearCap = null;
+    return drawn();
+  };
+  let best = { cap: /** @type {number | null} */ (null), drawn: drawn() };
+  // Reading the smaller sizes resets the near row's type, so the board is fitted again at the end whatever wins.
+  const caps = smallerFullSizes('near', rows[0]);
+  let last = /** @type {number | null | undefined} */ (undefined);
+  for (const cap of caps) {
+    const next = fitFrom(cap);
+    last = cap;
+    if (next > best.drawn + 0.01) best = { cap, drawn: next };
+  }
+  if (last === undefined || best.cap !== last) fitFrom(best.cap);
 }
 
 // How large a badge row may grow at a larger Badge size (css/tile.css): one row, 1.7em tall, between each edge and the
@@ -140,6 +186,18 @@ function measureBadgeRoom() {
   };
   set('--far-room', far);
   set('--near-room', near);
+  // The room the Pass keeps on its holder's near row (design/polish/PASS-SPEC.md §3.2) is "Start", its widest word, at
+  // the near row's full type, and the row's gap (css/badges.css's --pass-room). Its width in ems goes on #board as
+  // --pass-em, so the room follows the full type as the fit tries a smaller Badge size's. Measured on a hidden copy at
+  // 100px, rounded up a pixel, outside the board, so the board itself doesn't change.
+  const probe = element('button', 'pass-button start', manaIcon('untap'), 'Start');
+  probe.style.visibility = 'hidden';
+  probe.style.fontSize = '100px';
+  document.body.append(probe);
+  const width = probe.offsetWidth;
+  probe.remove();
+  const ems = String(Math.ceil(width + 1) / 100);
+  if (width && board.style.getPropertyValue('--pass-em') !== ems) board.style.setProperty('--pass-em', ems);
 }
 
 // Writes each side's drop tokens on the tiles' edges: the near row's on .near-edge, the far row's on .far-edge. Written
@@ -283,9 +341,11 @@ function fitBadgeSide(side) {
     return;
   }
   const current = dropLevels[side];
-  let best = fitSideFrom(side, rows, null, current);
+  const cap = side === 'near' ? nearCap : null;
+  let best = fitSideFrom(side, rows, cap, current);
   if (best.size !== null) {
     for (const full of smallerFullSizes(side, rows[0])) {
+      if (cap !== null && full >= cap - 0.01) continue;
       if (best.drawn >= full - 0.01) break;
       const next = fitSideFrom(side, rows, full, current);
       if (next.drawn > best.drawn + 0.01) best = next;
@@ -392,7 +452,8 @@ function fitStrips() {
   // Every strip is on its row (fitBadgeRows), and one wider than the row folds. Each is read, then each written, so
   // the board lays out once rather than once per strip (PERFORMANCE.md P8).
   const players = strips.map(strip => /** @type {HTMLElement} */ (strip.closest('.player')));
-  const wide = strips.map(strip => strip.scrollWidth > /** @type {HTMLElement} */ (strip.parentElement).clientWidth + 1);
+  // A strip that keeps room for the Pass (on its holder's tile, with no near row) has that much less.
+  const wide = strips.map(strip => strip.scrollWidth > /** @type {HTMLElement} */ (strip.parentElement).clientWidth - (parseFloat(getComputedStyle(strip).marginRight) || 0) + 1);
   players.forEach((player, index) => {
     if (wide[index]) player.dataset.strip = 'fold';
   });
@@ -462,7 +523,8 @@ function scoreRoom(player) {
   const farEdge = /** @type {HTMLElement} */ (face.querySelector('.far-edge'));
   const nearEdge = /** @type {HTMLElement} */ (face.querySelector('.near-edge'));
   const far = boxes('.badges.far > *, .mana-far > *');
-  const near = boxes('.near-edge > .mana-strip, .badges.near > *');
+  // The Pass is on the near row's line, so a total keeps clear of it on a tile whose near row is empty too.
+  const near = boxes('.near-edge > .mana-strip, .badges.near > *, .near-edge > .pass-button');
   // Where turn reminders can show, the room one takes over the near edge on a short tile (placeReminders), its whole
   // width: a reminder lasts only seconds, so the totals keep clear of it rather than move for it.
   if (remindersCanShow()) {
@@ -580,17 +642,23 @@ export function placeReminders(player) {
   if (!box) return;
   delete player.dataset.reminder;
   if (!box.childElementCount || box.offsetParent === null) return;
-  for (const chip of box.children) {
-    chip.removeAttribute('data-fit');
-    if (chip.scrollWidth > chip.clientWidth + 0.5) chip.dataset.fit = 'compact';
-    if (chip.scrollWidth > chip.clientWidth + 0.5) chip.dataset.fit = 'wrap';
-  }
+  const fitChips = () => {
+    for (const chip of box.children) {
+      chip.removeAttribute('data-fit');
+      if (chip.scrollWidth > chip.clientWidth + 0.5) chip.dataset.fit = 'compact';
+      if (chip.scrollWidth > chip.clientWidth + 0.5) chip.dataset.fit = 'wrap';
+    }
+  };
+  fitChips();
   const face = player.querySelector('.player-face');
   const blockers = [face.querySelector('.score'), face.querySelector('.out-tag'), ...face.querySelectorAll('.controls button')]
     .filter(blocker => blocker.offsetWidth).map(blocker => blocker.getBoundingClientRect());
   // With 4px to spare, so a reminder never sits hard against the total.
   const padded = (box) => ({ left: box.left - 4, right: box.right + 4, top: box.top - 4, bottom: box.bottom + 4 });
-  if ([...box.children].some(chip => blockers.some(blocker => overlaps(padded(restingBox(chip)), blocker)))) player.dataset.reminder = 'over';
+  if (![...box.children].some(chip => blockers.some(blocker => overlaps(padded(restingBox(chip)), blocker)))) return;
+  player.dataset.reminder = 'over';
+  // Over the near edge, a reminder keeps clear of the Pass (css/badges.css), so it's measured again with that room taken.
+  if (player.dataset.pass) fitChips();
 }
 
 // A chip's box where it comes to rest, not where its entrance animation has it now: the entrance starts it lower, which

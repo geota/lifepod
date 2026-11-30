@@ -48,7 +48,7 @@
 .badges.near { position: relative; align-self: stretch; font-size: var(--near-badge-size, var(--near-full-size, var(--near-row-size))); }
 /* Each tile's edges carry their side's tokens (fit.js writes them there rather than on #board, so a step restyles only
    the rows): .near-edge the near row's, .far-edge the far row's. */
-.near-edge[data-drop~="name"] .badges.near .ci-chip :is(.ci, .id-symbol) ~ .id-name, .near-edge[data-drop~="name"] .turn-word,
+.near-edge[data-drop~="name"] .badges.near .ci-chip :is(.ci, .id-symbol) ~ .id-name,
 .near-edge[data-drop~="symbol"] .badges.near .ci-chip .ci ~ .id-symbol, .far-edge[data-drop~="sword"] .badges.far .sword { display: none; }
 .near-edge[data-drop~="wrap"] .badges.near, .far-edge[data-drop~="wrap-far"] .badges.far { flex-wrap: wrap; row-gap: 2px; }
 .chip {
@@ -80,25 +80,63 @@
   background: linear-gradient(var(--life-out-tint), var(--life-out-tint)), var(--chip-background);
   box-shadow: inset 0 0 0 1.5px var(--life-out);
 }
-/* Turns: the turn chip leads the near row. Rounds: the first player's flag and the round, outlined in the seat colour.
-   Turn by turn: the active player's untap symbol, "Turn" and the round, filled with the seat colour (with nobody's
-   turn yet, every player's chip is outlined), and the first player's small flag. The chips are buttons with a
-   64 × 44 hit area, in a row that's otherwise display-only. */
-.turn-chip, .strip-chip { position: relative; gap: .32em; padding: 0 .55em 0 .45em; border: 0; font-weight: var(--weight-heavy); pointer-events: auto; }
-.turn-chip::after, .strip-chip::after { position: absolute; top: 50%; left: 50%; width: max(100%, 64px); height: 44px; content: ''; border-radius: 22px; transform: translate(-50%, -50%); }
-.turn-chip :is(.icon, .mana-icon) { width: 1em; height: 1em; font-size: 1em; }
-.turn-chip:is(.round-chip, .start-chip) { background: var(--button); color: var(--seat); box-shadow: inset 0 0 0 1.5px var(--seat); }
-.turn-chip.active-chip { background: var(--seat); color: var(--button); }
-.turn-chip:is(:active, [data-pressed]), .strip-chip:active { background: var(--cell-pressed); color: var(--text); }
-.turn-chip:focus-visible, .strip-chip:focus-visible { outline-offset: 2px; }
-/* Once "Turn" gives way, the round keeps a "T" (T12), so the untap symbol doesn't read as a letter. The chip tightens
-   a little to make room for it. */
-.near-edge[data-drop~="name"] .turn-round::before { content: 'T'; letter-spacing: -.02em; }
-.near-edge[data-drop~="name"] .turn-chip.active-chip { gap: .14em; padding-inline: .32em .38em; }
+/* The mana strip's folded chip is a button with a 64 × 44 hit area, in a row that's otherwise display-only. */
+.strip-chip { position: relative; gap: .32em; padding: 0 .55em 0 .45em; border: 0; font-weight: var(--weight-heavy); pointer-events: auto; }
+.strip-chip::after { position: absolute; top: 50%; left: 50%; width: max(100%, 64px); height: 44px; content: ''; border-radius: 22px; transform: translate(-50%, -50%); }
+.strip-chip:active { background: var(--cell-pressed); color: var(--text); }
+.strip-chip:focus-visible { outline-offset: 2px; }
+/* Turns: the Pass (design/polish/PASS-SPEC.md, option A), one button fixed in the tile's near-right corner from its
+   player's view: the near edge's corner, on the near row's line, 3px in from the side (or clear of the pill where it
+   reaches past), and outside the badge rows, so nothing in a row moves it and auto-drop never touches it. Turn by turn:
+   "[untap] Pass" on the active tile, filled with the seat colour; with nobody's turn yet, "[untap] Start" on every tile
+   of a player still in, outlined. Rounds: the first player's flag and the round, outlined. Its type is the near row's
+   full type, so a busy row shrinking its type doesn't shrink it. Its 64 × 44 hit area is anchored to the corner,
+   running to the tile's near edge and side. In Turn by turn the first player's small flag stays in the near row. */
+.pass-button {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: .32em;
+  height: 1.7em;
+  padding: 0 .55em 0 .45em;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--seat);
+  color: var(--button);
+  font-size: var(--near-full-size, var(--near-row-size));
+  font-weight: var(--weight-heavy);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.pass-button::after { position: absolute; right: -3px; bottom: calc(-8 * var(--grow)); width: max(calc(100% + 6px), 64px); height: max(calc(100% + 8 * var(--grow)), var(--tap-min)); content: ''; }
+.pass-button :is(.icon, .mana-icon) { width: 1em; height: 1em; font-size: 1em; }
+.pass-button:is(.start, .round) { background: var(--button); color: var(--seat); box-shadow: inset 0 0 0 1.5px var(--seat); }
+.pass-button:is(:active, [data-pressed]) { background: var(--cell-pressed); color: var(--text); }
+.pass-button:focus-visible { outline-offset: 2px; }
+/* Only the tile that shows a Pass keeps room for it: --pass-room, "Start" at the near row's full type (--pass-em, which
+   fit.js measures) and the row's gap. Its near row stays centred under the total while it fits, with a spacer as wide as
+   the room on the other side, which gives way first, so a busy row slides away from the Pass rather than under it. The
+   spacer's negative margin takes back the row's gap after it. A row on two lines keeps only the room by the Pass. The
+   row is at least as tall as the Pass, with its chips on the Pass's midline, so a mana strip above it clears the Pass
+   when the row's type shrinks. With no near row, the strip comes down to the near row's line and keeps the same room.
+   The near edge is at least as tall as the Pass, so a reminder above it clears the Pass, and a reminder over it keeps
+   the room too. */
+.near-edge { --pass-room: calc(var(--pass-em, 0) * var(--near-full-size, var(--near-row-size)) + 2px); }
+.player[data-pass] .near-edge { justify-content: flex-end; min-height: calc(1.7 * var(--near-full-size, var(--near-row-size))); }
+.player[data-pass] .badges.near { min-height: calc(1.7 * var(--near-full-size, var(--near-row-size))); margin-right: var(--pass-room); align-items: center; }
+.player[data-pass] .badges.near::before { flex: 0 1 var(--pass-room); margin-right: -2px; content: ''; }
+.player[data-pass] .near-edge[data-drop~="wrap"] .badges.near::before { content: none; }
+.player[data-pass] .mana-strip:has(+ .badges.near[hidden]) { max-width: calc(100% - var(--pass-room)); margin-right: var(--pass-room); }
+.player[data-pass][data-reminder="over"] .reminders { right: var(--pass-room); }
 .chip.flag-chip { width: 1.7em; padding: 0; justify-content: center; color: var(--seat); }
 .chip.flag-chip .icon { width: .95em; height: .95em; }
 /* The monarch and the initiative at rest: the holder's crown or castle, round like the flag. A holder who is out and
-   hasn't handed it on gets "Pass it on" instead, outlined like a Start chip; it's a button that opens counters mode. Its
+   hasn't handed it on gets "Pass it on" instead, outlined like Start; it's a button that opens counters mode. Its
    words give way with the identity names (design/polish/SPEC.md §3.2), leaving the icon and the arrow. */
 .chip.designation-chip { width: 1.7em; padding: 0; justify-content: center; color: var(--seat); }
 .chip.pass-chip { position: relative; gap: .22em; padding: 0 .55em 0 .45em; border: 0; background: var(--button); color: var(--seat); box-shadow: inset 0 0 0 1.5px var(--seat); font-weight: var(--weight-heavy); pointer-events: auto; }
@@ -110,7 +148,7 @@
 .near-edge[data-drop~="name"] .pass-chip .pass-word { display: none; }
 .near-edge[data-drop~="name"] .pass-chip { padding-inline: .38em; }
 /* Turn reminders (Settings → Reminders): "Monarch: draw a card" or "Initiative: venture into Undercity", facing the
-   player, for 3 seconds or until tapped. In the turn chip's language: the tile's button fill and a ring in the seat
+   player, for 3 seconds or until tapped. Outlined like Start: the tile's button fill and a ring in the seat
    colour, with the crown or castle in the seat colour. app.js puts them on their own line above the near edge (over the
    mana row, if there is one) where that's clear of the total and the glyphs, and otherwise over the near edge
    (data-reminder="over"), whose row and mana strip step aside for those seconds. A reminder too long for its tile

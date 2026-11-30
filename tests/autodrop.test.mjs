@@ -3,7 +3,7 @@ import { button, engines, openPage, saved, test } from './helpers.mjs';
 
 // Auto-drop (design/polish/SPEC.md §3.2): when a badge row runs out of room, parts give way in a fixed order on
 // every tile at once, and no count is ever hidden. Today's rows hold the colour identity chip, poison, tax, energy,
-// experience and rad (near), led by the turn chip when Turns is on, and commander damage led by a sword (far). The near
+// experience and rad (near), with the Pass in its own corner when Turns is on, and commander damage led by a sword (far). The near
 // row drops the identity names, then the symbol (the indicator and the chip always stay); the far row drops the sword.
 // Then a row wraps onto a second line, and only then shrinks its type, down to 9px; a side whose second line would
 // cover a total or its glyphs shrinks first and wraps last.
@@ -16,7 +16,7 @@ const allParts = { indicator: true, symbol: true, name: true };
 // Every counter on with two-digit counts, an identity on every tile and commander damage from every opponent.
 // The chip shows the indicator, symbol and name unless told otherwise. everyCounter: false leaves energy, experience
 // and rad off, for the checks that walk one row's steps with only poison and tax. turns puts the board in Turn by turn
-// at round 12 with Player 1 active, so their near row leads with the turn chip; first says who went first and keeps
+// at round 12 with Player 1 active, so their tile shows the Pass and keeps room for it; first says who went first and keeps
 // the small flag.
 function worstGame(count, { damage = () => 19, show = allParts, poison = () => 19, identities = longIdentities, everyCounter = true, turns = false, first = 1, badgeSize } = {}) {
   return {
@@ -79,6 +79,8 @@ function readDrops(page) {
       drop: board.dataset.drop ?? '',
       // The fit writes its type sizes on each tile's edges, the same on every tile (web/js/layout/fit.js).
       near: document.querySelector('.near-edge').style.getPropertyValue('--near-badge-size'),
+      // The near rows' type as drawn, whichever full type the fit started them from.
+      nearType: Math.min(...rows('near').map(row => parseFloat(getComputedStyle(row).fontSize))),
       far: document.querySelector('.far-edge').style.getPropertyValue('--far-badge-size'),
       lines: { near: Math.max(0, ...rows('near').map(lines)), far: Math.max(0, ...rows('far').map(lines)) },
       covers: { near: rows('near').some(row => lines(row) > 1 && window.coversTotal(row)), far: rows('far').some(row => lines(row) > 1 && window.coversTotal(row)) },
@@ -163,11 +165,9 @@ async function checkWorstCase(t, engine) {
       const view = `${count} players, ${width} × ${height}`;
       const drops = await readDrops(page);
       assert.deepEqual(drops.problems, [], `${view}: every count shows inside its tile`);
-      // "Turn" goes with the names at step 1, leaving the untap symbol and the round. The chip itself never goes.
-      const turn = await page.locator('.turn-chip').evaluate(chip => ({
-        shown: chip.checkVisibility() && chip.offsetWidth > 0, word: chip.querySelector('.turn-word').checkVisibility(), text: chip.textContent,
-      }));
-      assert.deepEqual(turn, { shown: true, word: !drops.drop.split(' ').includes('name'), text: 'Turn12' }, `${view}: the turn chip`);
+      // The Pass is outside the rows: it keeps its word at every drop level (design/polish/PASS-SPEC.md §3.1).
+      const pass = await page.locator('.pass-button').evaluate(button => ({ shown: button.checkVisibility() && button.offsetWidth > 0, text: button.textContent }));
+      assert.deepEqual(pass, { shown: true, text: 'Pass' }, `${view}: the Pass`);
       if (far) assert.deepEqual([drops.drop.includes('sword'), drops.far], [false, ''], `${view}: the far row is at full size`);
       assert.ok(nearStep(drops) <= nearLimit, `${view}: near row at step ${nearStep(drops)}, at most ${nearLimit} (${drops.drop} ${drops.near})`);
     }
@@ -304,16 +304,20 @@ async function checkNearSteps(t, engine) {
   const symbolName = { indicator: false, symbol: true, name: true };
   const nameOnly = { indicator: false, symbol: false, name: true };
   const passes = [
-    [6, allParts, 'all three parts', false, 640, 10], [6, symbolName, 'symbol and name', false, 640, 10], [6, nameOnly, 'name only', false, 640, 10],
-    [6, allParts, 'every counter, all three parts', true, 952, 8], [6, symbolName, 'every counter, symbol and name', true, 952, 8],
+    [6, allParts, 'all three parts', false, 640, 10, 340], [6, symbolName, 'symbol and name', false, 640, 10, 340], [6, nameOnly, 'name only', false, 640, 10, 360],
+    [6, allParts, 'every counter, all three parts', true, 952, 8, 340], [6, symbolName, 'every counter, symbol and name', true, 952, 8, 340],
     [2, allParts, 'two players, every counter, all three parts', true, 952, 16],
   ];
-  for (const [count, show, label, everyCounter, start, step] of passes) {
+  // Each pass narrows below every supported screen (the smallest landscape one is 568 × 320): two players to 290px, six
+  // to 340px (340 × 191), and six showing only the long names to 360px. Narrower than that, a 6-player tile is too
+  // narrow for its busiest near row at the 9px floor beside the Pass, whose room its holder's row keeps (PASS-SPEC.md
+  // §3.2).
+  for (const [count, show, label, everyCounter, start, step, narrowest = 290] of passes) {
     const page = await openBoard(t, engine, worstGame(count, { show, everyCounter, turns: true }), { width: start, height: Math.round(start * 0.5625) });
     await addCoverCheck(page);
     let reached = 0;
     const seen = new Set();
-    for (let width = start; width >= 290; width -= step) {
+    for (let width = start; width >= narrowest; width -= step) {
       await resize(page, width);
       const drops = await readDrops(page);
       const view = `${label}, ${width}px`;
@@ -327,7 +331,8 @@ async function checkNearSteps(t, engine) {
         if (tokens.includes('symbol')) assert.ok(tokens.includes('name'), `${view}: the names go before the symbol`);
       } else assert.ok(!tokens.includes('symbol') || !(await page.locator('.badges.near .ci-chip .id-symbol').count()), `${view}: a symbol with no indicator beside it stays`);
       const { wrap, shrink } = lastResorts(drops, 'near');
-      if (wrap || shrink) assert.ok(tokens.includes('name'), `${view}: the names go before the last resorts`);
+      // A chip that shows only the name keeps it, so with no other word to drop the names step hides nothing and isn't taken.
+      if ((wrap || shrink) && (show.indicator || show.symbol)) assert.ok(tokens.includes('name'), `${view}: the names go before the last resorts`);
       await checkLastResorts(page, drops, 'near', view);
       const names = await page.locator('.badges.near .id-name').evaluateAll(nodes => nodes.filter(node => node.offsetWidth).length);
       if (tokens.includes('name') && show.name && (show.indicator || show.symbol)) assert.equal(names, 0, `${view}: a dropped name is gone from every tile`);
@@ -337,8 +342,6 @@ async function checkNearSteps(t, engine) {
         assert.equal(symbols, count, `${view}: with no indicator, every symbol stays`);
       }
     }
-    // A chip that shows only the name keeps it, so there only the turn chip's word goes at step 1, and may not take a
-    // width of its own.
     if (show.indicator || show.symbol) assert.ok(seen.has(1), `${label}: the names go on their own first`);
     if (show.indicator) assert.ok(seen.has(2), `${label}: then the symbol`);
     assert.ok(reached >= 3, `${label}: the narrowest windows take a last resort (reached step ${reached})`);
@@ -356,6 +359,7 @@ async function checkOrderAtEachSize(t, engine) {
       const page = await openBoard(t, engine, worstGame(count, { turns: true, badgeSize }), { width: start, height: Math.round(start * 0.5625) });
       await addCoverCheck(page);
       let reached = 0;
+      let drawn = Infinity;
       let wrappedFirst = false;
       for (let width = start; width >= 400; width -= step) {
         await resize(page, width);
@@ -363,11 +367,15 @@ async function checkOrderAtEachSize(t, engine) {
         const view = `${badgeSize}, ${count} players, ${width}px`;
         assert.deepEqual(drops.problems, [], `${view}: every count, identity chip and indicator shows inside its tile`);
         const step = nearStep(drops);
-        assert.ok(step >= reached, `${view}: steps only move forward as the window narrows (step ${step} after ${reached})`);
-        reached = step;
+        const { wrap, shrink } = lastResorts(drops, 'near');
+        // At Large and Larger a row on two lines can trade its shrunk type for a smaller Badge size's full type, or its
+        // own as the room for it narrows (fitBadgeSide), which reads as one last resort fewer but never draws larger.
+        const traded = wrap && reached === 4 && step === 3 && drops.nearType <= drawn + 0.01;
+        assert.ok(step >= reached || traded, `${view}: steps only move forward as the window narrows (step ${step} after ${reached})`);
+        reached = Math.max(reached, step);
+        drawn = drops.nearType;
         const tokens = drops.drop.split(' ');
         if (tokens.includes('symbol')) assert.ok(tokens.includes('name'), `${view}: the names go before the symbol`);
-        const { wrap, shrink } = lastResorts(drops, 'near');
         if (wrap || shrink) assert.ok(tokens.includes('symbol'), `${view}: the symbol goes before the last resorts`);
         if (wrap && !shrink && drops.lines.near > 1) wrappedFirst = true;
         await checkLastResorts(page, drops, 'near', view);
@@ -410,23 +418,31 @@ async function checkNameHysteresis(t, engine) {
   assert.equal((await readDrops(page)).drop, '', 'room to spare brings the names back');
 }
 
-// "Turn" goes at step 1 even when no identity name shows, before any type shrinks.
-async function checkTurnWord(t, engine) {
+// The Pass never gives way (design/polish/PASS-SPEC.md §3.1): as the board narrows and the near row drops parts, wraps
+// and shrinks its type, the Pass keeps its word and the near row's full type.
+async function checkPassWord(t, engine) {
   const indicator = { indicator: true, symbol: false, name: false };
   const page = await openBoard(t, engine, worstGame(6, { show: indicator, turns: true }), { width: 952, height: 427 });
   await addCoverCheck(page);
-  let width = 952;
-  let drops = await readDrops(page);
-  while (!drops.drop && !drops.near && width > 300) {
-    width -= 8;
+  const pass = () => page.evaluate(() => {
+    const button = document.querySelector('.pass-button');
+    const row = document.querySelector('.player:first-child .badges.near');
+    return { text: button.textContent, shown: button.checkVisibility() && button.offsetWidth > 0, size: parseFloat(getComputedStyle(button).fontSize), row: parseFloat(getComputedStyle(row).fontSize) };
+  });
+  let shrunk = false;
+  for (let width = 952; width >= 568; width -= 32) {
     await resize(page, width);
-    drops = await readDrops(page);
+    const drops = await readDrops(page);
+    assert.deepEqual(drops.problems, [], `${width}px: every count shows inside its tile`);
+    const now = await pass();
+    assert.deepEqual([now.text, now.shown], ['Pass', true], `${width}px: the Pass keeps its word (${drops.drop} ${drops.near})`);
+    assert.ok(now.size >= now.row - 0.01, `${width}px: the Pass is at the near row's full type (${now.size} against ${now.row})`);
+    if (drops.near) {
+      shrunk = true;
+      assert.ok(now.size > now.row, `${width}px: a shrunk row doesn't shrink the Pass`);
+    }
   }
-  assert.deepEqual([drops.drop, drops.near, drops.problems], ['name', '', []], `${width}px: the word "Turn" is the first thing to go`);
-  assert.equal(await page.locator('.turn-word').evaluate(word => word.checkVisibility()), false);
-  assert.equal(await page.locator('.turn-chip').textContent(), 'Turn12', 'the chip keeps the untap symbol and the round');
-  // The round keeps a "T" (T12), so the untap symbol doesn't read as a letter (design/polish/FINAL-REVIEW.md #17).
-  assert.equal(await page.locator('.turn-chip .turn-round').evaluate(round => getComputedStyle(round, '::before').content), '"T"');
+  assert.ok(shrunk, 'the near row shrank somewhere on the way down');
 }
 
 // Text doesn't shrink exactly in proportion to its type (gaps, padding and rounding don't), and in WebKit a busy row
@@ -461,7 +477,7 @@ async function checkShrunkRowsFit(t, engine) {
 for (const [name, engine] of Object.entries(engines)) {
   test(`${name}: a shrunk badge row is measured again until it fits`, { timeout: 120000 }, t => checkShrunkRowsFit(t, engine));
   test(`${name}: the overflow order holds at every badge size`, { timeout: 240000 }, t => checkOrderAtEachSize(t, engine));
-  test(`${name}: the word "Turn" goes first, with or without identity names`, { timeout: 60000 }, t => checkTurnWord(t, engine));
+  test(`${name}: the Pass keeps its word and type as the near row gives way`, { timeout: 60000 }, t => checkPassWord(t, engine));
   test(`${name}: the busiest board today stays within the drop table on phones`, { timeout: 60000 }, t => checkWorstCase(t, engine));
   test(`${name}: badge rows give way in order, board-wide, without blinking`, { timeout: 120000 }, t => checkSteps(t, engine));
   test(`${name}: the near row drops names, then the symbol, then wraps before its type shrinks`, { timeout: 240000 }, t => checkNearSteps(t, engine));

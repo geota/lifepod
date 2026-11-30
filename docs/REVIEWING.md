@@ -18,7 +18,7 @@ Go through this before asking for review, beside [AGENTS.md](../AGENTS.md). Each
 
 **Presses and redraws**
 
-- [ ] A redraw doesn't replace a node a finger may be pressing: turn chips, strip buttons, cells. If it must, the press is ended on purpose.
+- [ ] A redraw doesn't replace a node a finger may be pressing: the Pass, strip buttons, cells. If it must, the press is ended on purpose.
 - [ ] A new dialog or mode cancels presses, syncs Android back handling and closes with back and Escape.
 - [ ] A new button that acts on `pointerdown` can't be hit by a tap meant for something that just moved away.
 

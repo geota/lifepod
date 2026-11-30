@@ -134,11 +134,15 @@ async function checkSizes(t, engine, style, names) {
         if (Math.min(...size) >= smallestRealPhone) {
           const drops = await page.locator('#board').evaluate(node => [node.dataset.drop ?? '',
             node.querySelector('.near-edge').style.getPropertyValue('--near-badge-size'), node.querySelector('.far-edge').style.getPropertyValue('--far-badge-size'),
-            [...node.querySelectorAll('.badges.near > .strip-chip')].some(chip => chip.checkVisibility())]);
+            [...node.querySelectorAll('.badges.near > .strip-chip')].some(chip => chip.checkVisibility()),
+            // Whether the only near rows on two lines are on the Pass's tile, whose row keeps room for it.
+            [...node.querySelectorAll('.badges.near')].filter(row => new Set([...row.children].filter(chip => chip.offsetWidth).map(chip => chip.offsetTop)).size > 1)
+              .every(row => row.closest('.player[data-pass]'))]);
           // With every counter on, the identity names may go on the smallest real phones (design/polish/SPEC.md §3.2,
           // a typical 6-player game at 640 × 360), and the near row may wrap where a folded mana strip ends it (commander
-          // damage keeps the far row to itself, §9), but nothing else does and no type shrinks.
-          const allowed = ['name', ...(drops[3] ? ['wrap'] : [])];
+          // damage keeps the far row to itself, §9) or where the Pass's room on its holder's row takes it onto a second line
+          // (PASS-SPEC.md §3.2), but nothing else does and no type shrinks.
+          const allowed = ['name', ...(drops[3] || drops[4] ? ['wrap'] : [])];
           assert.ok(drops[0].split(' ').filter(Boolean).every(token => allowed.includes(token)), `${view}: at most the identity names give way (${drops[0]})`);
           assert.deepEqual(drops.slice(1, 3), ['', ''], `${view}: badge rows keep their full type`);
         }

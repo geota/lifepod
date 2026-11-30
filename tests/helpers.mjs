@@ -396,7 +396,7 @@ export const stylesCss = readStyles();
 
 // The one check that a tile's targets and parts fit (AGENTS.md: every touch target is at least 44px). For every tile,
 // each visible element matching `targets` must be
-// - a whole 44px target: 43.5px allows for rounding. A chip or a mana strip's button measures by its ::after touch area, like the turn chip's
+// - a whole 44px target: 43.5px allows for rounding. A chip, the Pass or a mana strip's button measures by its ::after touch area, like the Pass's
 //   64 × 44 and a folded mana strip's;
 // - inside its tile, to within 0.5px;
 // - clear of the pill (with `pill`, the default): not overlapping the pill as drawn, its ::before, which sits inside
@@ -420,7 +420,7 @@ export function tileProblems(page, { targets = '', parts = '', pill = true } = {
         const rect = element.getBoundingClientRect();
         if (isTarget) {
           const touch = getComputedStyle(element, '::after');
-          const size = element.matches('.chip, .mana-strip > button') && touch.content !== 'none' && touch.position === 'absolute'
+          const size = element.matches('.chip, .pass-button, .mana-strip > button') && touch.content !== 'none' && touch.position === 'absolute'
             ? [parseFloat(touch.width), parseFloat(touch.height)] : [element.offsetWidth, element.offsetHeight];
           if (Math.min(...size) < 43.5) found.push(`${Math.round(size[0])}×${Math.round(size[1])}`);
         }
@@ -479,7 +479,7 @@ export function faceBoxes(page, selectors) {
   }), selectors);
 }
 
-// Anything wrong with the mana strips at rest: a strip over its tile's life total, − and + glyphs, "Out" tag, far row
+// Anything wrong with the mana strips at rest: a strip over its tile's life total, − and + glyphs, "Out" tag, Pass, far row
 // or near row, or a strip target that isn't a whole 44px target inside its tile and clear of the pill (tileProblems).
 export async function stripProblems(page) {
   const covers = await page.evaluate(() => {
@@ -488,7 +488,7 @@ export async function stripProblems(page) {
       const strip = player.querySelector('.mana-strip');
       if (strip.hidden || !strip.offsetWidth) return [];
       const box = strip.getBoundingClientRect();
-      return [...player.querySelectorAll('.score, .controls button, .out-tag, .badges.near > *, .badges.far > *')]
+      return [...player.querySelectorAll('.score, .controls button, .out-tag, .badges.near > *, .badges.far > *, .pass-button')]
         .filter(blocker => blocker.checkVisibility() && blocker.offsetWidth && overlaps(box, blocker.getBoundingClientRect()))
         .map(blocker => `P${index + 1} strip: covers ${blocker.className}`);
     });

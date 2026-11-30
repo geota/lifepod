@@ -73,7 +73,7 @@
   - A chip with only the indicator or only the symbol is the round 1.7em chip.
   - A chip with a name is a capsule.
 - **Every identity has a symbol** (§2.4), so a Symbol-only chip never comes up empty. An unset identity shows no chip at all.
-- **The chip leads the near badge row** (§7), after the turn chips (§8), which lead it when Turns is on.
+- **The chip leads the near badge row** (§7), after the first player's small flag (§8) in Turn by turn.
 - **Names come from the identity automatically** (§2.5).
 
 ### 2.3 The background ("indicator backgrounds")
@@ -197,7 +197,7 @@ One fixed table, with no setting. The owner confirmed the full four-colour names
 - both −/+ halves;
 - every count: poison, tax, energy, experience, rad and each commander damage chip, and the monarch's crown and the initiative's castle (§13);
 - the identity chip, and its colour indicator wherever the chip shows one;
-- every control: the turn chip, the mana strip, map seats, counter cells, the pill.
+- every control: the Pass (§8), which is outside the rows and never gives way, the mana strip, map seats, counter cells, the pill.
 
 All of these keep 44px targets. Counts shrink their type before they ever leave.
 
@@ -205,7 +205,7 @@ All of these keep 44px targets. Counts shrink their type before they ever leave.
 
 | # | Near row (identity and counters) | Far row (commander damage) |
 |---|---|---|
-| 1 | Words: the identity **name**, "Turn" in the turn chip (leaving the untap symbol and "T" with the number, T12), and "Pass it on" in the hint chip (§13, leaving its icon and arrow). A chip that shows only the name keeps it, so it's never empty. | The **sword** label chip |
+| 1 | Words: the identity **name** and "Pass it on" in the hint chip (§13, leaving its icon and arrow). A chip that shows only the name keeps it, so it's never empty. | The **sword** label chip |
 | 2 | The identity **symbol**, when the indicator also shows (one colour mark is enough). The indicator always stays, and the chip never goes. | Wrap onto a second line, growing toward the total |
 | 3 | Wrap onto a second line, growing toward the total | Shrink the type, down to the 9px floor |
 | 4 | Shrink the type, down to the 9px floor | |
@@ -219,13 +219,13 @@ All of these keep 44px targets. Counts shrink their type before they ever leave.
 - **Levels are board-wide.** The busiest tile decides for every tile, so the board stays uniform. That's the same principle as §3.1, and it stops names flickering on one tile while staying on another.
 - **Hysteresis:** a dropped item comes back only when every row would fit it with 15% to spare, or at a new game or a change of Badge size. Counters ticking up and down by one can't make names blink.
 - The steps are set as `data-drop` tokens on each tile's `.near-edge` (`name`, `symbol`, `wrap`) and `.far-edge` (`sword`, `wrap-far`), and CSS hides the matching parts there; `--near-badge-size` and `--far-badge-size` on the same edges shrink the type. `#board`'s `data-drop` lists every token taken, for the tests; nothing styles from it.
-- **A larger Badge size never draws a row smaller** (FINAL.md U1). Its taller chips can make a second line cover the total where a smaller size's doesn't, so the row shrinks on one line instead and can land below the smaller size's full type. When a side has to shrink, the fit tries again from each smaller size's full type (`--near-full-size`, `--far-full-size`) while that's larger, and keeps whichever draws the largest type.
+- **A larger Badge size never draws a row smaller** (FINAL.md U1). Its taller chips can make a second line cover the total where a smaller size's doesn't, so the row shrinks on one line instead and can land below the smaller size's full type. When a side has to shrink, the fit tries again from each smaller size's full type (`--near-full-size`, `--far-full-size`) while that's larger, and keeps whichever draws the largest type. The same goes for the mana strips (§9): where a strip's larger type pushes it under the far row or to the end of the near row and the near row then shrinks, the rows and strips are fitted again from each smaller size's full type (`fitAroundStrips`).
 
 **What the worst case does** (every counter on with two-digit counts, the chip showing indicator + symbol + name, Turn by turn, commander damage from every opponent), measured in Chromium with Roboto:
 
 | Screen | Near row | Far row |
 |---|---|---|
-| 952 × 427, 4 or 6 players | Step 1 (names and "Turn" go) | Full size |
+| 952 × 427, 4 or 6 players | Step 1 (names go) | Full size |
 | 640 × 360, 6 players | Steps 1–2, then the type shrinks (9.6px) on one line | Full size |
 | 568 × 320, 4 players | Steps 1–2 | Full size |
 | 568 × 320, 6 players | Steps 1–2, then 9px on two lines | Full size |
@@ -361,7 +361,7 @@ The sheet is `min(600px, 100% − 32px)` wide and 348px tall, so it fits the tar
   - Six chips are taller than a 6-player tile's middle band.
   - Splitting identity (near edge) from counters (right side) means two places to look.
 - Commander damage stays on the far row. *As built:* its type is 1.7em of the badge size (27.2px with 4 players and 21.25px with 6 on the target), not a fixed 26px.
-- *As built:* the turn chips (§8) lead the near row, before the identity chip.
+- *As built:* in Turn by turn the first player's small flag (§8) leads the near row, before the identity chip. The Pass (§8) sits in the tile's near-right corner, outside the row.
 
 ## 8. Turns (Q10: B, with both models; Q11: Auto)
 
@@ -372,7 +372,7 @@ The sheet is `min(600px, 100% − 32px)` wide and 348px tall, so it fits the tar
   - on every new game while Turns isn't Off;
   - when Turns changes from Off to on (decided: the game needs a first player).
   - Each tile offers "Me first". The pill holds a shuffle button (a random pick from `crypto.getRandomValues`, highlighting tiles in turn for about 0.8s) and ✕ to skip.
-  - Skipping leaves no first player: no flag, round 1, and in Turn by turn no active tile until someone taps a tile's **Start** chip (the untap symbol and "Start"; "Turn N" is only ever on the active tile's chip).
+  - Skipping leaves no first player: no flag, round 1, and in Turn by turn no active tile until someone taps a tile's **Start** (the untap symbol and "Start", in the Pass's corner; "Pass" is only ever on the active tile).
 - **Play order is clockwise on screen, which is passing to the left:**
 
   | Players | Order |
@@ -385,15 +385,22 @@ The sheet is `min(600px, 100% − 32px)` wide and 348px tall, so it fits the tar
 
   Seat rotation doesn't change it.
 - **Rounds:**
-  - The first player's near row leads with a flag chip showing the round (⚑ 3). It's a button with a 64 × 44 hit area.
+  - The first player's tile shows the flag and the round (⚑ 3) in the Pass's corner (below), outlined in the seat colour. It steps the round rather than pass a turn, so it keeps the flag and the round, not "Pass". No tile lifts.
   - Tap: next round. Hold: back one (minimum 1).
 - **Turn by turn:**
   - The active tile's panel lifts 14% toward its seat colour, with a 3px inset ring in `--seat`.
-  - Its near row leads with **[untap symbol] Turn 3**, a button with a 64 × 44 hit area. Tap: pass to the next player in order, skipping anyone who is out (`isOut`). The round goes up when play reaches the first player again. Hold: step back one turn.
-  - The first player keeps a small flag chip.
+  - It shows **[untap symbol] Pass** in its corner (below), filled with the seat colour. Tap: pass to the next player in order, skipping anyone who is out (`isOut`). The round goes up when play reaches the first player again. Hold (0.5s): step back one turn. The round isn't on the tile; the pill prints it.
+  - With nobody's turn yet, every tile of a player still in shows **[untap symbol] Start** in the same corner, outlined.
+  - The first player keeps a small flag chip, which leads their near row.
   - **The icon is Mana's untap symbol `\e61b`** (decided): every turn begins by untapping, it's one glyph, and it reads instantly to players.
+- **The Pass** (*updated 30 November 2026*, design/polish/PASS-SPEC.md option A; the owner: "This should always be in a single spot for each player"). It replaced the "[untap] Turn 3" chip that led the near row and moved with what the row held.
+  - **Where:** the tile's near-right corner from its player's view, on the near row's line (`bottom: max(8 × grow, --clear-near)`), 3px in from the side (`--clear-end` where the pill reaches past it). It's the near edge's last child but outside the badge rows, so nothing in a row moves it and auto-drop never touches it: "Pass" stays at every drop level. It goes from tile to tile with the turn, always to the same corner. Other tiles show nothing there.
+  - **Type:** the near row's full type (`--near-full-size` or `--near-row-size`), never the shrunk `--near-badge-size`. **Hit area:** at least 64 × 44, anchored to the corner, running to the tile's near edge and side.
+  - **Room:** only the tile that shows a Pass (or Start, or the Rounds flag; `data-pass`) keeps room for it on its near row: `--pass-room`, "Start" at the row's full type plus the row's gap (fit.js measures "Start" in ems as `--pass-em`). The row stays centred under the total while it fits, with a shrinkable spacer on the other side, and slides away from the Pass when it doesn't. The row is at least as tall as the Pass, so a mana strip above it clears the Pass. With no near row, the strip comes down to the near row's line and keeps the same room. A reminder keeps clear of it above the near edge or over it.
+  - **Name:** "Pass the turn to Player 4", the next player still in as a tap finds them (`turnForward`), or "Pass the turn" in the last round, where play holds. Start keeps "Start Player 3's turn" and the flag "Round 4. Next round". A pass from the keyboard moves focus to the new holder's Pass.
+  - Board modes hide it with the rows. A player who is out keeps their Pass at full strength while it's still their turn.
 - **Both modes:**
-  - The pill leads with a round button, the number printed twice like a card index so both sides can read it. Tap does the same as the chip, so anyone can act; hold steps back.
+  - The pill leads with a round button, the number printed twice like a card index so both sides can read it. Tap does the same as the Pass, so anyone can act; hold steps back. It's the shared Pass anyone can reach.
   - Turn steps save at once, and each is one step of the game's history (MANA-UNDO-SPEC §6), with the pools it emptied; the hold stays, and is a step of its own. *As built (M4):* an undo or redo of a turn step empties the hold-back buffer, so a hold after it steps back by the play order, as after a relaunch.
   - The last round is 999 (`maxRound`). Play holds there rather than start round 1000: in Rounds the flag stays at 999, and turn by turn the turn stays with the last player before the first player's seat.
   - **Off** hides everything about turns but keeps the state, so switching back on mid-game resumes. Only the Off → on change asks "Who goes first?" again, for a game with no first player.
@@ -418,7 +425,7 @@ The sheet is `min(600px, 100% − 32px)` wide and 348px tall, so it fits the tar
     1. **The strip on its row**, where it fits across the row at full type and the totals stay at three quarters of their size or more.
     2. **Folded on its row**: one chip, the pool and a caret › that says it opens mana mode (the full-size picker), where the totals stay at two thirds or more.
     3. **Fallback: the chip under the far row**, 2px under commander damage, in the far row's full type, where the totals at their floor can't make room for a row by the player but can for this chip. Seen with a Larger Badge size at 852 × 393 (4 players) and 568 × 320 or 320 × 568 (3 and 4 players).
-    4. **Last resort: the chip ends the near row**, as before, where even the fallback can't fit at the floor. Seen only on the most crowded small boards: every counter, the monarch, the initiative and the turn chip at 5 or 6 players on 568 × 320 or 320 × 568, where the near row already takes two lines.
+    4. **Last resort: the chip ends the near row**, as before, where even the fallback can't fit at the floor. Seen only on the most crowded small boards: every counter, the monarch, the initiative and the first player's flag at 5 or 6 players on 568 × 320 or 320 × 568, where the near row already takes two lines.
   - Only the tiles that need it fold or fall back, so a short pool elsewhere keeps its spend buttons.
   - *As built* (`layout/fit.js`, `fitStrips` and `fitScore`): the rows are fitted around totals at their own size, with every strip on its row; a strip wider than its row folds; then the totals are fitted around the mana, and the tile whose mana would take them below what its place allows takes its next place, one round per layout. The totals' size is `--score-size` and each tile's lift `--score-lift`, both on the tile's `.controls`, so a fit restyles only the controls (PERFORMANCE.md P10). With no mana floating, nothing is written and the totals are as §3.1 sizes them. Where turn reminders can show (§13), the totals also keep clear of the line a reminder takes over the near edge on a short tile, since a reminder lasts only seconds and the totals don't move for it.
   - *As built*, a busy board (Turn by turn, the identity chip with its name, poison, tax, energy, the monarch, commander damage from every opponent, all six colours on every tile), at the default Badge size:
@@ -434,7 +441,7 @@ The sheet is `min(600px, 100% − 32px)` wide and 348px tall, so it fits the tar
     | 568 × 320 (stress) | 3–6 | folded (the 3- and 5-player end seats keep their strips) | 61 → 57 (3–4 players) / 58px (5–6) |
     | 1366 × 1024 | 3–6 | strip | 195 / 191px, unchanged |
 
-  - The turn chip stays in the near row, so it never meets the strip.
+  - The Pass stays in its corner on the near row's line, below the strip's row, so it never meets the strip.
   - Strip items are 44px tall:
     - **Tap a symbol to spend 1** of that colour. It saves at once. A colour that reaches 0 keeps its place, dimmed, until 800ms after the strip's last tap, then the strip reflows, so a quick extra tap can't land on whatever would have slid under the finger. The tile's − and + ignore touches for that time too.
     - **The eraser clears the pool** as one undo step (MANA-UNDO-SPEC §6.5): Undo in the centre restores it. *As built (M4):* "Undo clear" is retired; the strip holds its place, its colours at 0, for the 800ms after a tap, so a second tap lands on the eraser again and does nothing.
@@ -445,7 +452,7 @@ The sheet is `min(600px, 100% − 32px)` wide and 348px tall, so it fits the tar
 - Steps and phases aren't tracked, so mid-turn emptying is manual: one tap per pool.
 - *As built (design/polish/MANA-SPEC-v2.md, 26 November 2026):* the switch is **Mana and Treasure**, and three things joined this section.
   - **Treasure:** a count per player (`game.treasure`, 0–99) that only a new game empties. In mana mode it's a counter cell, the Mana font's gold counter `ms-counter-gold` (`\e934`) in `--text` over the count, tap +1 and hold −1. At rest it's a chip in the near row after rad while above 0, a button with the folded chip's look (the button fill, a 1.5px `--rim` ring and a 44 × 44 touch area); a tap uses one with no colour pick, and at 0 the chip stays dimmed for `stripHoldTime`, then goes. It doesn't light the pill's mana dot.
-  - **Keep:** one on or off per player (`game.keepMana`), "don't empty this pool when the turn passes". In mana mode it's a toggle cell in the designation cells' language (`aria-pressed`): a 2px outline in `--text-soft` at 55% with the lock and "Keep" when off; the seat colour with the identity toggles' check when on. It shows only while pools can empty (Mana and Treasure on, auto-empty on and Turns not Off; `poolsCanEmpty`), and the saved values stay while it's hidden. At rest a small lock in `--text-soft` leads a kept pool's strip and folded chip; it isn't a target. A turn pass empties only the pools nobody kept (`turnPassPools`), and its step and the turn chip's hold store only those, so Undo restores exactly them; the announcement adds "Player 4's mana kept".
+  - **Keep:** one on or off per player (`game.keepMana`), "don't empty this pool when the turn passes". In mana mode it's a toggle cell in the designation cells' language (`aria-pressed`): a 2px outline in `--text-soft` at 55% with the lock and "Keep" when off; the seat colour with the identity toggles' check when on. It shows only while pools can empty (Mana and Treasure on, auto-empty on and Turns not Off; `poolsCanEmpty`), and the saved values stay while it's hidden. At rest a small lock in `--text-soft` leads a kept pool's strip and folded chip; it isn't a target. A turn pass empties only the pools nobody kept (`turnPassPools`), and its step and the Pass's hold store only those, so Undo restores exactly them; the announcement adds "Player 4's mana kept".
   - **Mana mode's grid:** W U B over R G C, as before, and a fourth column for what stays, Treasure over Keep, on the counters mode's seven-cell grid (cell `clamp(44px, min((ui − 42px) / 4, (ub − 10px − pill) / 2), 92 × grow)`, gaps closing to 2px before a cell goes under 44px). A face too narrow for four takes three, with Treasure and Keep as a third row. A 1px rule in `--text` at 22% splits the colours from that column where the gap is 6px or more.
   - **The strip is one chip tall:** 1.7em of the near row's full type, with 1.38em pips, each spend button at least 44px wide with a 44 × 44 touch area through `::after`, as the folded chip has. Colour and count at every amount, as before; its places and fold rules are unchanged. With one floating mana on every tile (alternating red and blue, a poison count, an identity chip and commander damage from every opponent):
 
@@ -533,7 +540,7 @@ The sheet is `min(600px, 100% − 32px)` wide and 348px tall, so it fits the tar
 | New game | Not undoable (updated 27 November 2026): it empties the history, back and forward, so Undo starts again with the new game (§10.2). |
 | Counters, commander damage and mana in their modes | The same history. The mode's Undo stops at what was changed in the mode; ✓ closes; ✕ asks, then undoes the mode's changes (which Redo can bring back). Transfers of the monarch and the initiative are in the step that caused them. In Track (§14), one visit across its tabs is one mode: Undo switches to the tab its step was taken on. |
 | Many steps at once | Hold Undo (or Settings → Game → History): the list, Back and Forward, or tap a row to go back to it. |
-| Turn steps, the turn chip or pill held | Steps back one turn, restoring what that pass emptied. It's a step of its own, so Undo can take it back. |
+| Turn steps, the Pass or pill held | Steps back one turn, restoring what that pass emptied. It's a step of its own, so Undo can take it back. |
 | Settings, Rotate seats, tile colours, identities | Instant, and not in the history. Toggle back. |
 
 ## 11. Build plan
@@ -630,9 +637,9 @@ From the Comprehensive Rules effective 6 November 2026: the monarch (CR 726) and
   - Only in Turn by turn with an active player: the active player takes it, or, if the active player is the one leaving or is already out, the next player in turn order who is still in. If nobody else is in, the monarch goes to nobody; the initiative always has a holder, so it stays. Announced, and a new initiative holder is reminded to venture.
   - The handoff is inside the step that caused it, so Undo or ✕ takes both back, in a mode or at rest (a life total). A Track switch that puts someone out isn't a step, so its handoff is a step of its own.
   - Rounds doesn't follow whose turn it is, and Off follows no turns, so neither hands anything on. Nor does Turn by turn before anyone's turn has started.
-  - Otherwise the out holder's near row shows **Pass it on** (the icon, an arrow and the words, outlined like a Start chip) until someone takes it in counters mode. It's a button with a 64 × 44 target that opens counters mode, and it doesn't dim with the out player's badges. It also shows for a holder someone gave it to after they were out, and never when nobody else is in to take it.
-- **Turn reminders,** only in Turn by turn: "Monarch: draw a card" on the monarch's tile when they pass the turn (the draw is at the beginning of their end step); "Initiative: venture into Undercity" on the holder's tile when their turn starts (by the chip, the pill, a Start chip or "Who goes first?") or when they take the initiative mid-turn (commander damage or counters mode, once the mode is saved, or a handoff). Stepping back reminds nobody.
-  - A chip in the turn chip's language: the tile's button fill, a ring and the icon in the seat colour, the label in bold. Inside the tile face, so it faces its player. 3 seconds, or until tapped (64 × 44 target), and announced.
+  - Otherwise the out holder's near row shows **Pass it on** (the icon, an arrow and the words, outlined like Start) until someone takes it in counters mode. It's a button with a 64 × 44 target that opens counters mode, and it doesn't dim with the out player's badges. It also shows for a holder someone gave it to after they were out, and never when nobody else is in to take it.
+- **Turn reminders,** only in Turn by turn: "Monarch: draw a card" on the monarch's tile when they pass the turn (the draw is at the beginning of their end step); "Initiative: venture into Undercity" on the holder's tile when their turn starts (by the Pass, the pill, Start or "Who goes first?") or when they take the initiative mid-turn (commander damage or counters mode, once the mode is saved, or a handoff). Stepping back reminds nobody.
+  - A chip outlined like Start: the tile's button fill, a ring and the icon in the seat colour, the label in bold. Inside the tile face, so it faces its player. 3 seconds, or until tapped (64 × 44 target), and announced.
   - It sits on its own line above the near edge where that's 4px clear of the total, the glyphs and the "Out" tag; on a tile too short for that it takes the near edge (the near row steps aside; the mana strip is at the far edge, §9) for its seconds. Too long for its tile, it drops its label, then wraps.
 - **Settings → Reminders** (SETTINGS-SPEC.md): Turn reminders, Pass-it-on hints and Gesture hints (the "Tap +1 · hold −1" and "Tap your colours" lines in counters, mana, commander damage and identity modes). All on by default, saved in `game.reminders`.
 - **Data:** `monarch` and `initiative` are seat indexes or null, validated in `loadGame()` (anything but a seat on the board is nobody). A new game clears both, which also covers a change of player count.

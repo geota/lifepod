@@ -67,7 +67,7 @@ for (const [name, engine] of Object.entries(engines)) {
     await treasureCell(page, 1).tap();
     await button(page, 'Save').tap();
 
-    assert.deepEqual(await nearRow(page, 1), ['active-chip', 'flag-chip', 'poison', 'rad', 'monarch'], 'not in the near row');
+    assert.deepEqual(await nearRow(page, 1), ['flag-chip', 'poison', 'rad', 'monarch'], 'not in the near row');
     assert.deepEqual(await strips(page), ['treasure3', '', '', ''], 'a strip with only Treasure: no eraser');
     assert.equal(await chip(page, 1).getAttribute('aria-label'), 'Treasure, Player 1, 3. Use one');
     assert.equal(await chip(page, 1).locator('.mana-icon').getAttribute('data-glyph'), 'treasure', 'the gold counter');
@@ -119,7 +119,7 @@ for (const [name, engine] of Object.entries(engines)) {
     assert.deepEqual((await strips(page))[0], 'R2 treasure3 clear', 'Undo puts the colours back');
     // The turn pass empties the colours, never Treasure (once Undo's toast has left the near edge).
     await page.clock.runFor(4000);
-    await tile(page, 1).locator('.turn-chip').tap();
+    await tile(page, 1).locator('.pass-button').tap();
     await page.clock.runFor(stripHoldTime);
     assert.deepEqual(await strips(page), ['treasure3', 'treasure2', '', 'lock treasure1']);
     assert.deepEqual((await saved(page)).treasure, [3, 2, 0, 1]);
@@ -201,7 +201,7 @@ for (const [name, engine] of Object.entries(engines)) {
     await button(page, 'Save').tap();
     assert.deepEqual(await strips(page), ['R2 clear', 'lock U1 treasure4 clear', '', 'G1 clear'], 'a kept pool\'s mana is led by a lock');
 
-    await tile(page, 1).locator('.turn-chip').tap();
+    await tile(page, 1).locator('.pass-button').tap();
     assert.deepEqual(await strips(page), ['', 'lock U1 treasure4 clear', '', ''], 'the pass empties every pool but the kept one');
     const pass = (await history(page)).steps.at(-1);
     assert.deepEqual(Object.keys(pass.d.pools).map(Number), [0, 3], 'the step holds only the pools it emptied');
@@ -212,7 +212,7 @@ for (const [name, engine] of Object.entries(engines)) {
     assert.deepEqual((await saved(page)).pools, pools, 'Undo puts back exactly what the pass emptied');
     // The toast takes a short tile's near edge for its 4 seconds.
     await page.clock.runFor(4000);
-    await tile(page, 1).locator('.turn-chip').tap();
+    await tile(page, 1).locator('.pass-button').tap();
     await hold(page, page.locator('#round-button'), holdDelay);
     assert.deepEqual((await saved(page)).pools, pools, 'and so does the turn chip\'s hold');
 

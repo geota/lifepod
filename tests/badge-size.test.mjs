@@ -125,7 +125,7 @@ async function checkFits(t, engine) {
       for (const size of sizes) {
         const view = `${width} × ${height}, ${count} players, ${size}`;
         const page = await openPage(t, engine, { viewport: { width, height }, game: busyGame(count, size, { turns: 'turns', turn: { first: 0, active: 0, round: 12 } }) });
-        assert.deepEqual(await tileProblems(page, { targets: '.mana-strip:not([hidden]) button:not(.chip), .badges .turn-chip', parts: '.badges .chip' }), [], `${view}: every chip and target fits its tile, clear of the pill`);
+        assert.deepEqual(await tileProblems(page, { targets: '.mana-strip:not([hidden]) button:not(.chip), .pass-button', parts: '.badges .chip, .pass-button' }), [], `${view}: every chip and target fits its tile, clear of the pill`);
         assert.deepEqual(await stripProblems(page), [], `${view}: every strip is clear`);
         const covers = await page.evaluate(() => [...document.querySelectorAll('.player')].flatMap((player, index) => {
           const blockers = [...player.querySelectorAll('.score, .controls button')].map(blocker => blocker.getBoundingClientRect());

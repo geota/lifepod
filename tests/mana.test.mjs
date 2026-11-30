@@ -7,7 +7,7 @@ import {
 // Floating mana (design/polish/SPEC.md §9): the Mana and Treasure switch, mana mode, the strip at rest (spend, clear, undo
 // clear) and emptying pools when the turn passes.
 
-// Timers in web/js/logic/data.js. A mana cell held for holdDelay takes one away, then one more every 100ms; a turn chip
+// Timers in web/js/logic/data.js. A mana cell held for holdDelay takes one away, then one more every 100ms; a Pass
 // or the round button held for holdDelay steps back once. A strip keeps its buttons in
 // place for stripHoldTime after its last tap, then reflows (tests/presses.test.mjs). Tests that tap or hold
 // these pause the page's clock, so a tap can't become a hold and each happens only when the test runs the clock.
@@ -144,11 +144,10 @@ async function checkStrip(t, engine) {
 async function checkAutoEmpty(t, engine) {
   const pools = [[2, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 3, 0, 1], [0, 0, 0, 0, 0, 0]];
   const page = await openPage(t, engine, { clock: true, game: savedGame(4, { manaPool: true, pools, turns: 'turns', turn: { first: 0, active: 0, round: 1 } }) });
-  // The active player's turn chip stays in their near row beside the strip, since it never gives way.
-  assert.equal(await tile(page, 1).locator('.badges.near .turn-chip.active-chip').count(), 1, 'the turn chip stays in the near row');
-  assert.ok(await tile(page, 1).locator('.badges.near .turn-chip.active-chip').isVisible(), 'and shows');
-  assert.equal(await page.locator('.mana-strip .turn-chip').count(), 0, 'no turn chip moves into a strip');
-  await tile(page, 1).locator('.turn-chip').tap();
+  // The active player's Pass stays in its corner beside the strip, since it never gives way.
+  assert.ok(await tile(page, 1).locator('.near-edge > .pass-button.pass').isVisible(), 'the Pass shows in its corner');
+  assert.equal(await page.locator('.mana-strip .pass-button').count(), 0, 'no Pass moves into a strip');
+  await tile(page, 1).locator('.pass-button').tap();
   assert.deepEqual(await strips(page), ['', '', '', ''], 'a pass empties every pool');
   assert.deepEqual((await saved(page)).pools, Array(4).fill([0, 0, 0, 0, 0, 0]));
   assert.equal(await floating(page), false);
@@ -197,10 +196,10 @@ async function checkAutoEmpty(t, engine) {
   await button(page, 'Settings').tap();
   await page.locator('#auto-empty-row').tap();
   await button(page, 'Close settings').tap();
-  await tile(page, 1).locator('.round-chip').tap();
+  await tile(page, 1).locator('.pass-button.round').tap();
   assert.deepEqual(await strips(page), ['', '', '', ''], 'a round step empties every pool');
   const before = (await saved(page)).turn.round;
-  await hold(page, tile(page, 1).locator('.round-chip'), holdDelay);
+  await hold(page, tile(page, 1).locator('.pass-button.round'), holdDelay);
   assert.equal((await saved(page)).turn.round, before - 1);
   assert.deepEqual(await strips(page), ['', '', '', 'B1 clear'], 'holding back the round restores the pool');
 
@@ -223,7 +222,7 @@ for (const [name, engine] of Object.entries(engines)) {
 test('chromium: mana mode fits six players on the smallest phone', async (t) => {
   const pools = Array.from({ length: 6 }, () => [1, 2, 3, 4, 5, 6]);
   const page = await openPage(t, chromium, { viewport: { width: 568, height: 320 }, game: savedGame(6, { manaPool: true, pools }) });
-  // A folded strip's chip is a target through its 64 × 44 touch area, like the turn chip.
+  // A folded strip's chip is a target through its 64 × 44 touch area, like the Pass.
   const problems = () => tileProblems(page, { targets: '.mode-layer .mana-cell, .mana-strip button' });
   // Every colour held: each strip folds into its chip, which stays inside the tile.
   assert.deepEqual(await problems(), [], 'the strips fit');
@@ -246,9 +245,10 @@ function manaFaces(page) {
       if (fitted) controls.style.setProperty('--score-size', fitted);
       return { place: player.dataset.strip ?? '', total: parseFloat(getComputedStyle(score).fontSize), natural };
     })),
+    // The near row's line takes in the Pass on its tile, which is at least as tall as the row there.
     faceBoxes(page, {
       far: '.badges.far > .chip', strip: '.mana-strip > button:not(.chip)', folded: '.mana-strip > .strip-chip', farChip: '.mana-far > .strip-chip',
-      nearChip: '.badges.near > .strip-chip', near: '.badges.near > :not(.strip-chip)', score: '.score',
+      nearChip: '.badges.near > .strip-chip', near: '.badges.near > :not(.strip-chip), .near-edge > .pass-button', score: '.score',
     }),
     // Every chip of each row, one box apiece, so a check can see what shares a line with what.
     page.locator('.player').evaluateAll(players => players.map(player => ['.badges.near > :not(.strip-chip)', '.badges.far > *'].map(selector => [...player.querySelectorAll(selector)]
@@ -263,7 +263,7 @@ function manaFaces(page) {
 // Each mana target and part, for tileProblems: a whole 44px target inside its tile and clear of the pill.
 const manaTargets = '.mana-strip button:not(.chip), .strip-chip';
 
-// A busy board with mana floating on every tile: Turn by turn with P1's turn chip, the identity chip with its name,
+// A busy board with mana floating on every tile: Turn by turn with P1's Pass, the identity chip with its name,
 // poison, tax and energy, Treasure on P2 and P3 (MANA-SPEC-v2 §1.3), the monarch on P2, and commander damage from every
 // opponent.
 function busyManaGame(count, pool, extra = {}) {
@@ -349,7 +349,7 @@ async function checkManaRows(t, engine) {
 
 // Where even the totals at their floor can't make room for a row of its own, the chip sits under the far row (a
 // Larger Badge size on an 852 × 393 phone at 4 players), and where even that can't fit, it ends the near row, the last
-// resort: every counter on, the monarch, the initiative and the turn chip at 5 or 6 players on 568 × 320.
+// resort: every counter on, the monarch, the initiative and the first player's flag at 5 or 6 players on 568 × 320.
 async function checkManaFallbacks(t, engine) {
   const page = await openPage(t, engine, { viewport: { width: 852, height: 393 } });
   await seedGame(page, busyManaGame(4, [2, 3, 1, 4, 2, 1], { badgeSize: 'larger' }));
@@ -362,7 +362,9 @@ async function checkManaFallbacks(t, engine) {
       counters: { commander: true, poison: true, energy: true, experience: true, rad: true, monarch: true, initiative: true },
       experience: Array(count).fill(10), rad: Array(count).fill(14), initiative: 0,
     }));
-    await checkManaBoard(page, `568 × 320, ${count} players, every counter`, ['near', 'row']);
+    // The Pass's room on its holder's near row (PASS-SPEC.md §3.2) can leave a tile room for the chip under the far row
+    // rather than the last resort.
+    await checkManaBoard(page, `568 × 320, ${count} players, every counter`, ['near', 'far', 'row']);
   }
 }
 
@@ -373,10 +375,10 @@ for (const [name, engine] of Object.entries(engines)) {
 
 // The strip never covers a life total, its − and + glyphs, the far row, the near row or the pill, and both rows and
 // their counts always show (design/polish/SPEC.md §9). With three or all six colours on every tile, with and without the
-// active player's turn chip, on the target, the smallest real phone and the stress size: a strip sits on its own row
+// active player's Pass, on the target, the smallest real phone and the stress size: a strip sits on its own row
 // above the near row, and one that can't fit there folds into a chip with a caret that opens mana mode, on that row (or,
-// where there's no room for it, under the far row or at the end of the near row). The turn chip never leaves the near
-// row.
+// where there's no room for it, under the far row or at the end of the near row). The Pass stays in its
+// corner.
 async function checkStripClear(t, engine) {
   const three = [0, 2, 0, 3, 0, 1];
   const six = [2, 1, 3, 4, 5, 6];
@@ -384,7 +386,7 @@ async function checkStripClear(t, engine) {
     for (const count of [4, 6]) {
       for (const [colours, pool] of [['three colours', three], ['six colours', six]]) {
         for (const turn of [false, true]) {
-          const view = `${width} × ${height}, ${count} players, ${colours}${turn ? ', turn chip' : ''}`;
+          const view = `${width} × ${height}, ${count} players, ${colours}${turn ? ', Pass' : ''}`;
           const game = savedGame(count, {
             manaPool: true, pools: Array(count).fill(pool), counters: { commander: true, poison: true }, poison: Array(count).fill(9),
             ...(turn ? { turns: 'turns', turn: { first: 0, active: 0, round: 12 } } : {}),
@@ -399,7 +401,7 @@ async function checkStripClear(t, engine) {
               // A strip shows its spend buttons, or its folded chip shows.
               shown: players.filter(player => [...player.querySelectorAll('.mana-strip .strip-spend, .strip-chip')].some(shown)).length,
               poison: players.filter(player => [...player.querySelectorAll('.badges.near .chip[data-kind="poison"]')].some(shown)).length,
-              turnChip: [...document.querySelectorAll('.badges.near .turn-chip')].some(shown),
+              pass: [...document.querySelectorAll('.pass-button')].some(shown),
               chips: [...document.querySelectorAll('.strip-chip')].filter(shown).map(chip => ({
                 caret: Boolean(chip.querySelector('.icon[data-icon="caret-right"]')), label: chip.getAttribute('aria-label'),
               })),
@@ -407,7 +409,7 @@ async function checkStripClear(t, engine) {
           });
           assert.equal(state.shown, count, `${view}: every tile with mana shows its strip or its folded chip (${state.places})`);
           assert.equal(state.poison, count, `${view}: every near row keeps its poison count`);
-          if (turn) assert.ok(state.turnChip, `${view}: the turn chip stays in the near row`);
+          if (turn) assert.ok(state.pass, `${view}: the Pass shows`);
           const folded = state.places.filter(place => place !== 'row').length;
           assert.equal(state.chips.length, folded, `${view}: each folded strip shows its chip`);
           for (const chip of state.chips) {

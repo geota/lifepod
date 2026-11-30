@@ -69,7 +69,7 @@ for (const [name, engine] of Object.entries(engines)) {
       const view = `${viewport.width} × ${viewport.height}`;
       assert.deepEqual(await labelProblems(page), [], `${view}: the board at rest`);
       // Names that start with what's shown (WCAG 2.5.3).
-      assert.equal(await tile(page, 2).locator('.turn-chip').getAttribute('aria-label'), "Turn 3. Player 2's turn, pass it");
+      assert.equal(await tile(page, 2).locator('.pass-button').getAttribute('aria-label'), 'Pass the turn to Player 3', 'Player 4 is out on poison');
       assert.equal(await tile(page, 4).locator('.pass-chip').getAttribute('aria-label'),
         'Pass it on: Player 4 is out and still has the initiative. Give the initiative to someone in counters');
       assert.match(await tile(page, 1).locator('.badges.near .strip-chip').getAttribute('aria-label'), /^5 mana\. Player 1's pool: 1 blue, 3 red, 1 colourless\. Open mana$/);
@@ -212,11 +212,11 @@ for (const [name, engine] of Object.entries(engines)) {
       .filter(control => control.getClientRects().length && !control.closest('[inert]')).map(control => control.className));
     assert.deepEqual(reachable, ['rotate-seat', 'rotate-seat', 'rotate-seat', 'rotate-seat'], 'only the rotate buttons can take focus');
     // The turn chip under the overlay can't be focused, so Enter can't pass the turn.
-    await tile(page, 2).locator('.turn-chip').evaluate(chip => chip.focus());
+    await tile(page, 2).locator('.pass-button').evaluate(chip => chip.focus());
     assert.equal(await focused(page), 'Rotate Player 1 clockwise');
     await eventually(() => announced(page), 'Rotate seats. Press a tile to turn it clockwise, then Done in the centre');
     await button(page, 'Done rotating seats').click();
-    assert.equal(await tile(page, 2).locator('.turn-chip').evaluate(chip => chip.closest('[inert]') === null), true, 'the tiles work again');
+    assert.equal(await tile(page, 2).locator('.pass-button').evaluate(chip => chip.closest('[inert]') === null), true, 'the tiles work again');
     await eventually(() => announced(page), 'Rotate seats closed');
   });
 
@@ -232,7 +232,7 @@ for (const [name, engine] of Object.entries(engines)) {
     assert.equal(await announced(page), 'Counters closed');
 
     // The turn: once it settles, with the seat's colour.
-    await tile(page, 2).locator('.turn-chip').click();
+    await tile(page, 2).locator('.pass-button').click();
     await page.clock.runFor(700);
     // With the monarch's reminder, as before.
     assert.match(await announced(page), /^Player 3, Coral's turn, round 3\. Player 2, Monarch: draw a card$/);

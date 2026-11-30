@@ -13,8 +13,8 @@ import { maybeAskFirst, setAskFirst } from './mode.js';
 import { remind, turnStarted } from './reminders.js';
 
 // Shows a turn step on every tile and the pill, saves it at once as one undo step, with any pools it emptied
-// (MANA-UNDO-SPEC §6.2) and none it kept, and announces it. A turn chip passed from the keyboard is gone, and focus follows the turn to
-// the chip that has it now (render/badges.js).
+// (MANA-UNDO-SPEC §6.2) and none it kept, and announces it. A Pass pressed from the keyboard is gone, and focus follows the turn to
+// the Pass that has it now (render/badges.js).
 // A pass that left a kept pool says so: "Player 2's turn, round 3. Player 4's mana kept" (MANA-SPEC-v2 §4.3).
 /** @param {import('../logic/data.js').StepKind} kind @param {number[]} [kept] Players whose pools the pass kept. */
 function showTurn(kind, kept = []) {
@@ -56,7 +56,7 @@ export function stepTurn() {
   }
 }
 
-// Turn by turn with nobody's turn yet: a tile's turn chip starts that player's turn, and they go first if nobody has.
+// Turn by turn with nobody's turn yet: a tile's Start starts that player's turn, and they go first if nobody has.
 export function startTurn(index) {
   const before = { ...game.turn };
   game.turn.active = index;

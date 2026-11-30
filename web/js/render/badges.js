@@ -1,5 +1,6 @@
 // The badge rows at rest (design/polish/SPEC.md §2 and §9): the far row's commander damage and the mana strip, the
-// near row's turn chips, identity, counters and designations, and the turn reminders above it. Their buttons call
+// near row's identity, counters and designations, the turn reminders above it, and the Pass in the tile's near-right
+// corner (design/polish/PASS-SPEC.md). Their buttons call
 // the actions above this module, which app.js passes in (setBadgeActions), so nothing here imports upward.
 //
 // Each row's children are keyed (syncChildren in ui/dom.js): a chip that's still showing after a redraw is the same
@@ -10,7 +11,7 @@ import {
   commanderLethal, commanderWarning, designationKinds, manaColours, poisonLethal, poisonWarning, reminderText,
 } from '../logic/data.js';
 import {
-  dangerLevel, hasMana, isOut, needsPassing, poolsCanEmpty, poolText, shownCounters, trackedDesignations,
+  dangerLevel, hasMana, isOut, needsPassing, poolsCanEmpty, poolText, shownCounters, trackedDesignations, turnForward,
 } from '../logic/rules.js';
 import { toasts } from '../state/history.js';
 import { game, shownReminders, stripHolds, tokenHolds } from '../state/state.js';
@@ -44,12 +45,14 @@ export function setBadgeActions(handlers) {
   badgeActions = handlers;
 }
 
-// Redraws the holders' near rows: whether an out holder's tile asks to pass it on depends on who else is still in.
+// Redraws what depends on who else is still in: the holders' near rows, since an out holder's tile asks to pass it on,
+// and the active tile, whose Pass names the next player still in.
 export function renderPassHints() {
   for (const kind of designationKinds) if (game[kind] !== null) renderBadges(game[kind]);
+  if (game.turns === 'turns' && game.turn.active !== null) renderBadges(game.turn.active);
 }
 
-// The reminders a tile shows, newest last: each a chip in the turn chip's style that a tap dismisses. An undo's toast
+// The reminders a tile shows, newest last: each a chip outlined like Start that a tap dismisses. An undo's toast
 // comes after them.
 /** @returns {Keyed[]} */
 function reminderItems(index) {
@@ -90,63 +93,64 @@ function reminderChip(index, kind) {
   return chip;
 }
 
-// Where the turn is, for a turn chip's press: the press is over once someone else steps the turn (bindStep).
+// Where the turn is, for a Pass's press: the press is over once someone else steps the turn (bindStep).
 const turnNow = () => `${game.turns} ${game.turn.active} ${game.turn.round}`;
 
-// The turn chips that lead a tile's near row. Rounds: the first player's flag carries the round and steps it. Turn by
-// turn: the active player's chip says "Turn" and the round and passes the turn, and the first player keeps a small
-// flag; with nobody's turn yet, every player who isn't out has a "Start" chip to start theirs.
+// The first player's small flag, which leads their near row in Turn by turn. In Rounds the flag is on the Pass instead.
 /** @returns {Keyed[]} */
 function turnItems(index) {
-  const { turns } = game;
-  const { first, active, round } = game.turn;
-  const items = [];
-  if (turns === 'rounds' && first === index) {
-    items.push({
-      key: 'round',
-      create: () => {
-        const chip = element('button', 'chip turn-chip round-chip', icon('flag'), '');
-        chip.type = 'button';
-        bindStep(chip, badgeActions.stepTurn, badgeActions.stepBack, turnNow);
-        return chip;
-      },
-      update: (chip) => {
-        /** @type {Text} */ (chip.lastChild).data = String(round);
-        chip.setAttribute('aria-label', `Round ${round}. Next round`);
-      },
-    });
-  } else if (turns === 'turns') {
-    if (active === index) {
-      // When the word "Turn" gives way, the round keeps a "T" so the untap symbol doesn't read as a letter.
-      items.push({
-        key: 'turn',
-        create: () => {
-          const chip = element('button', 'chip turn-chip active-chip', manaIcon('untap'), element('span', 'turn-word', 'Turn'), element('span', 'turn-round'));
-          chip.type = 'button';
-          bindStep(chip, badgeActions.stepTurn, badgeActions.stepBack, turnNow);
-          return chip;
-        },
-        update: (chip) => {
-          /** @type {HTMLElement} */ (chip.querySelector('.turn-round')).textContent = String(round);
-          // Each name starts with the chip's own words (WCAG 2.5.3), so voice control can say what it sees.
-          chip.setAttribute('aria-label', `Turn ${round}. Player ${index + 1}'s turn, pass it`);
-        },
-      });
-    } else if (active === null && !isOut(game, index)) {
-      items.push({
-        key: 'start',
-        create: () => {
-          const chip = element('button', 'chip turn-chip start-chip', manaIcon('untap'), 'Start');
-          chip.type = 'button';
-          chip.setAttribute('aria-label', `Start Player ${index + 1}'s turn`);
-          bindTap(chip, () => badgeActions.startTurn(index));
-          return chip;
-        },
-      });
-    }
-    if (first === index) items.push({ key: 'flag', create: () => element('span', 'chip flag-chip', icon('flag'), visuallyHidden('Went first')) });
+  if (game.turns !== 'turns' || game.turn.first !== index) return [];
+  return [{ key: 'flag', create: () => element('span', 'chip flag-chip', icon('flag'), visuallyHidden('Went first')) }];
+}
+
+// What a tile's Pass shows (design/polish/PASS-SPEC.md §3.3), or null for nothing. Turn by turn: 'pass' on the active
+// tile, or, with nobody's turn yet, 'start' on every tile of a player still in. Rounds: 'round', the first player's flag
+// and the round, which steps the round rather than pass a turn.
+/** @returns {'pass' | 'start' | 'round' | null} */
+function passState(index) {
+  const { first, active } = game.turn;
+  if (game.turns === 'rounds') return first === index ? 'round' : null;
+  if (game.turns !== 'turns') return null;
+  if (active === index) return 'pass';
+  return active === null && !isOut(game, index) ? 'start' : null;
+}
+
+// The Pass (PASS-SPEC.md, option A): one button fixed in the tile's near-right corner from its player's view, the near
+// edge's last child, after its rows in the Tab order but outside them, so nothing in a row moves it and auto-drop never
+// touches it. In the near edge it takes the near row's full type with the row (fit.js). The tile's data-pass says what
+// it shows, and its near row keeps room for it (css/badges.css). It's made again only when what it shows changes, so a
+// finger on it and its keyboard focus survive the redraws in between.
+/** @param {HTMLElement} player @param {number} index */
+function syncPass(player, index) {
+  const state = passState(index);
+  const edge = /** @type {HTMLElement} */ (player.querySelector('.near-edge'));
+  let button = /** @type {HTMLButtonElement | null} */ (edge.querySelector(':scope > .pass-button'));
+  if (button && button.dataset.key !== state) {
+    button.remove();
+    button = null;
   }
-  return items;
+  if (state) player.dataset.pass = state;
+  else delete player.dataset.pass;
+  if (!state) return;
+  if (!button) {
+    const words = { pass: 'Pass', start: 'Start', round: '' }[state];
+    button = element('button', `pass-button ${state}`, state === 'round' ? icon('flag') : manaIcon('untap'), words);
+    button.type = 'button';
+    button.dataset.key = state;
+    if (state === 'start') bindTap(button, () => badgeActions.startTurn(index));
+    else bindStep(button, badgeActions.stepTurn, badgeActions.stepBack, turnNow);
+    edge.append(button);
+  }
+  // Each name starts with the button's own word (WCAG 2.5.3), so voice control can say what it sees.
+  if (state === 'start') button.setAttribute('aria-label', `Start Player ${index + 1}'s turn`);
+  else if (state === 'round') {
+    /** @type {Text} */ (button.lastChild).data = String(game.turn.round);
+    button.setAttribute('aria-label', `Round ${game.turn.round}. Next round`);
+  } else {
+    // The next player still in, as a tap finds them (turnForward). In the last round play holds, and it says only Pass.
+    const next = turnForward(game)?.active ?? index;
+    button.setAttribute('aria-label', next === index ? 'Pass the turn' : `Pass the turn to Player ${next + 1}`);
+  }
 }
 
 // Whether a tile's strip shows: while its pool has mana or its player has Treasure (MANA-SPEC-v2's as-built note, alpha.20),
@@ -330,8 +334,8 @@ function treasureItem(index) {
   };
 }
 
-// The near row: the turn chips, the identity, each counter that's set, then the holder's designations. Treasure is on
-// the mana strip.
+// The near row: the first player's flag (Turn by turn), the identity, each counter that's set, then the holder's
+// designations. Treasure is on the mana strip, and the Pass in its own corner (syncPass).
 /** @returns {Keyed[]} */
 function nearItems(index) {
   const items = turnItems(index);
@@ -391,8 +395,8 @@ function farItems(index) {
 // the last mana spent), so it can move to a control nearby in the same tile rather than to <body> or the pill
 // (docs/review/ACCESSIBILITY.md M4): the next control in its row, else the one before, else one that took its place
 // there, else another badge control on the same edge of the tile (the near row's before the mana strip's), then on the
-// other edge, else the tile's subtract button. A turn chip that passed the turn
-// hands focus to the chip that now has it.
+// other edge, else the tile's subtract button. A Pass or Start that passed the turn hands focus to the Pass that now has
+// it; otherwise a Pass counts as the start of its tile's near row.
 /** @type {{ player: Element, row: Element, near: boolean, turn: boolean, after: string[], before: string[] } | null} */
 let lostFocus = null;
 
@@ -400,13 +404,14 @@ let lostFocus = null;
 function badgeFocus(player) {
   const node = document.activeElement;
   if (!(node instanceof HTMLElement) || !player.contains(node) || !node.closest('.far-edge, .near-edge')) return null;
-  const row = /** @type {Element} */ (node.parentElement);
+  const turn = node.matches('.pass-button');
+  const row = /** @type {Element} */ (turn ? player.querySelector('.badges.near') : node.parentElement);
   const keys = [.../** @type {HTMLCollectionOf<HTMLElement>} */ (row.children)].map(child => child.dataset.key ?? '');
-  const at = keys.indexOf(node.dataset.key ?? '');
-  return { node, player, row, near: !!node.closest('.near-edge'), turn: node.matches('.turn-chip'), after: keys.slice(at + 1), before: keys.slice(0, at).reverse() };
+  const at = turn ? -1 : keys.indexOf(node.dataset.key ?? '');
+  return { node, player, row, near: !!node.closest('.near-edge'), turn, after: keys.slice(at + 1), before: turn ? [] : keys.slice(0, at).reverse() };
 }
 
-// Runs once whatever redrew the board has finished, so the chip that now has the turn is there to take focus. If
+// Runs once whatever redrew the board has finished, so the Pass that now has the turn is there to take focus. If
 // anything has taken focus in the meantime, it keeps it.
 function restoreFocus() {
   const lost = lostFocus;
@@ -417,10 +422,11 @@ function restoreFocus() {
   const children = /** @type {HTMLElement[]} */ ([...lost.row.children]);
   /** @param {string[]} keys */
   const inRow = keys => keys.map(key => children.find(child => child.dataset.key === key)).find(usable);
-  // The near edge's controls start with its near row's, then the mana strip's above it.
+  // The near edge's controls start with its near row's, then the mana strip's above it, then the Pass in its corner.
   /** @param {boolean} near */
-  const edge = near => [...lost.player.querySelectorAll(near ? '.badges.near button' : '.far-edge button'), ...lost.player.querySelectorAll(near ? '.near-edge > .mana-strip button' : '.far-edge button')];
-  const target = (lost.turn ? [...board.querySelectorAll('.active-chip')].find(usable) : undefined)
+  const edge = near => (near ? ['.badges.near button', '.near-edge > .mana-strip button', '.near-edge > .pass-button'] : ['.far-edge button'])
+    .flatMap(selector => [...lost.player.querySelectorAll(selector)]);
+  const target = (lost.turn ? [...board.querySelectorAll('.pass-button.pass')].find(usable) : undefined)
     ?? inRow(lost.after) ?? inRow(lost.before) ?? children.find(usable)
     ?? edge(lost.near).find(usable)
     ?? edge(!lost.near).find(usable)
@@ -434,7 +440,8 @@ function restoreFocus() {
 // damage: a sword, like the pill's, then one chip per opponent in their own tile colour, largest first, and under it
 // the mana strip while the pool has mana. The near edge holds the colour identity chip, then poison, tax, energy,
 // experience and rad, each only when it's set and its switch is on, then the monarch's crown and the initiative's castle
-// on their holder's tile. A turn reminder shows above the near edge, or over it on a short tile.
+// on their holder's tile. The Pass sits in the near-right corner, outside the rows. A turn reminder shows above the near
+// edge, or over it on a short tile.
 export function renderBadges(index) {
   const player = board.children[index];
   if (!player) return;
@@ -459,6 +466,7 @@ export function renderBadges(index) {
   const nearRow = nearItems(index);
   syncChildren(near, nearRow);
   near.hidden = nearRow.length === 0;
+  syncPass(player, index);
   syncChildren(/** @type {HTMLElement} */ (near.parentElement).querySelector('.reminders'), reminderItems(index));
   placeReminders(player);
   // A reminder over the near row on a short tile hides it, so focus on the row moves to the reminder in its place.

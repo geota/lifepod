@@ -174,7 +174,7 @@ export const turnModes = ['off', 'rounds', 'turns'];
 /** @type {Record<number, number[]>} */
 export const playOrders = { 2: [0, 1], 3: [0, 2, 1], 4: [0, 1, 3, 2], 5: [0, 1, 4, 3, 2], 6: [0, 1, 4, 5, 3, 2] };
 export const maxRound = 999;
-// How long a hold takes to register on the turn chip, the pill's round button and Undo.
+// How long a hold takes to register on the Pass, the pill's round button and Undo.
 export const holdDelay = 500;
 // A mana strip keeps its buttons where they are for this long after its last tap, so a quick extra tap lands on what it
 // was aimed at (docs/review/DEEP-DIVE.md D1).

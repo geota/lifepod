@@ -285,7 +285,7 @@ async function checkReminders(t, engine) {
     clock: true,
     game: savedGame(4, { counters: { commander: true, ...designations }, turns: 'turns', turn: { first: 0, active: 0, round: 1 }, monarch: 0, initiative: 1 }),
   });
-  const turnChip = number => tile(page, number).locator('.active-chip');
+  const turnChip = number => tile(page, number).locator('.pass-button.pass');
   assert.deepEqual(await reminders(page), [[], [], [], []], 'nothing on load');
   // The monarch passes the turn: they draw a card. The initiative's turn starts: they venture.
   await turnChip(1).tap();
@@ -332,7 +332,7 @@ async function checkReminders(t, engine) {
   await page.locator('#turn-choices').getByRole('button', { name: 'Rounds', exact: true }).tap();
   assert.ok(await page.locator('#turn-reminders-row').isHidden(), 'Turn reminders shows only in Turn by turn');
   await button(page, 'Close settings').tap();
-  await tile(page, 1).locator('.round-chip').tap();
+  await tile(page, 1).locator('.pass-button.round').tap();
   assert.deepEqual(await reminders(page), [[], [], [], []]);
 }
 
@@ -347,7 +347,7 @@ async function checkSteadyReminders(t, engine) {
     clock: true,
     game: savedGame(4, { counters: { commander: true, ...designations }, turns: 'turns', turn: { first: 0, active: 0, round: 1 }, monarch: 0, initiative: 1 }),
   });
-  await tile(page, 1).locator('.active-chip').tap();
+  await tile(page, 1).locator('.pass-button.pass').tap();
   assert.deepEqual(await reminders(page), [['monarch'], ['initiative'], [], []]);
   await page.evaluate(() => {
     window.shownChips = [...document.querySelectorAll('.reminder-chip')];
@@ -386,7 +386,7 @@ async function checkRestingReminders(t, engine) {
   });
   const placed = async (motion) => {
     const page = await openPage(t, engine, { game, clock: true, motion, viewport: { width: 1100, height: 500 } });
-    await tile(page, 1).locator('.active-chip').tap();
+    await tile(page, 1).locator('.pass-button.pass').tap();
     return page.locator('.player').evaluateAll(players => players.slice(0, 2).map(player => player.dataset.reminder ?? 'above'));
   };
   assert.deepEqual(await placed('no-preference'), await placed('reduce'));
@@ -402,7 +402,7 @@ async function checkStartReminders(t, engine) {
     clock: true,
     game: savedGame(4, { counters: { ...designations }, turns: 'turns', turn: { first: null, active: null, round: 1 }, initiative: 2, monarch: null }),
   });
-  await tile(page, 3).locator('.start-chip').tap();
+  await tile(page, 3).locator('.pass-button.start').tap();
   assert.deepEqual(await reminders(page), [[], [], ['initiative'], []], 'a Start chip starts their turn');
   await page.clock.runFor(reminderTime);
   assert.deepEqual(await reminders(page), [[], [], [], []]);
@@ -459,7 +459,7 @@ async function checkNoReminderBeforeTurns(t, engine) {
   await button(page, 'Save').tap();
   assert.equal((await saved(page)).initiative, 2);
   assert.deepEqual(await reminders(page), [[], [], [], []], 'no turn has started, so nobody ventures yet');
-  await tile(page, 3).locator('.start-chip').tap();
+  await tile(page, 3).locator('.pass-button.start').tap();
   assert.deepEqual(await reminders(page), [[], [], ['initiative'], []], 'Player 3 ventures as their turn starts');
 }
 

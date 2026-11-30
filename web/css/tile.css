@@ -288,7 +288,7 @@
 }
 .player[data-out] .out-tag { display: block; }
 .board[data-mode="rotate"] .out-tag { visibility: hidden; }
-.player[data-out] .badges .chip:not([data-level="out"], .turn-chip, .strip-chip, .pass-chip) { opacity: .82; filter: saturate(.35); }
+.player[data-out] .badges .chip:not([data-level="out"], .strip-chip, .pass-chip) { opacity: .82; filter: saturate(.35); }
 /* The life halves have no button chrome: the − and + glyphs sit near the tile's outer edges, 5u in. */
 .controls {
   /* The total's size, which its running delta reads too. */

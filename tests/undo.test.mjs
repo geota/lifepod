@@ -191,7 +191,7 @@ for (const [name, engine] of Object.entries(engines)) {
       clock: true,
       game: savedGame(4, { manaPool: true, pools: [[1, 0, 0, 2, 0, 0], [0, 0, 0, 0, 1, 0], ...Array(2).fill([0, 0, 0, 0, 0, 0])], turns: 'turns', turn: { first: 0, active: 0, round: 1 } }),
     });
-    await tile(page, 1).locator('.turn-chip').tap();
+    await tile(page, 1).locator('.pass-button').tap();
     assert.deepEqual([(await saved(page)).turn.active, (await saved(page)).pools[0]], [1, [0, 0, 0, 0, 0, 0]], 'the pass empties the pools');
     await undoButton(page).tap();
     let now = await saved(page);
@@ -202,7 +202,7 @@ for (const [name, engine] of Object.entries(engines)) {
     assert.equal((await saved(page)).turn.active, 1, 'the hidden Redo passes it again');
     // On a short tile the toast takes the near edge for its seconds, as a reminder does.
     await page.clock.runFor(toastTime);
-    await hold(page, tile(page, 2).locator('.turn-chip'), holdDelay);
+    await hold(page, tile(page, 2).locator('.pass-button'), holdDelay);
     assert.equal((await saved(page)).turn.active, 0, 'a hold steps back');
     assert.equal((await history(page)).steps.at(-1).k, 'turnBack', 'as a step of its own');
     await undoButton(page).tap();

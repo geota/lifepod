@@ -5,7 +5,7 @@ import { animationsDone, button, engines, openPage, saved, savedGame, test } fro
 // press that a redraw lands in the middle of, and a hold that a dialog opens over. Each press keeps acting on what the
 // finger is on, or stops, but never acts on something that moved under it.
 
-// Timers in web/js/logic/data.js: a strip keeps its buttons in place for stripHoldTime after its last tap, a turn chip
+// Timers in web/js/logic/data.js: a strip keeps its buttons in place for stripHoldTime after its last tap, a Pass
 // held for holdDelay steps back.
 const stripHoldTime = 800;
 const holdDelay = 500;
@@ -64,7 +64,7 @@ async function checkEraserDoubleTap(t, engine) {
   assert.deepEqual((await saved(page)).pools[0], [2, 0, 0, 0, 0, 0], 'Undo puts the pool back');
 }
 
-// D2: P1 has the turn and clears their pool, so the strip holds its place for stripHoldTime. P1 presses Turn just before
+// D2: P1 has the turn and clears their pool, so the strip holds its place for stripHoldTime. P1 presses Pass just before
 // it ends and lifts just after: the strip going redraws P1's rows, and the turn still passes.
 async function checkTurnSurvivesRedraw(t, engine) {
   const page = await openPage(t, engine, {
@@ -73,14 +73,14 @@ async function checkTurnSurvivesRedraw(t, engine) {
   });
   await tile(page, 1).locator('.strip-clear').tap();
   await page.clock.runFor(stripHoldTime - 50);
-  const chip = tile(page, 1).locator('.active-chip');
+  const chip = tile(page, 1).locator('.pass-button.pass');
   const before = await chip.elementHandle();
   const box = await chip.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.clock.runFor(100);
   assert.equal((await strips(page))[0], '', 'the strip went during the press');
-  assert.ok(await before.evaluate(node => node.isConnected), 'the chip is the same element after the redraw');
+  assert.ok(await before.evaluate(node => node.isConnected), 'the Pass is the same element after the redraw');
   await page.mouse.up();
   assert.equal((await liveGame(page)).turn.active, 1, 'the turn passed to P2');
   await page.clock.runFor(holdDelay);
@@ -142,29 +142,33 @@ async function checkFocusThroughRedraws(t, engine) {
       manaPool: true, pools: [[2, 1, 0, 0, 0, 0], ...Array(3).fill([0, 0, 0, 0, 0, 0])],
     }),
   });
-  // On this short tile a reminder covers the near row, so focus on the turn chip moves to the reminder in its place,
-  // and back to the turn chip when the reminder ends.
-  await tile(page, 1).locator('.active-chip').focus();
+  // On this short tile a reminder covers the near row, but the Pass is in its own corner, clear of the reminder, so it
+  // keeps focus through the reminder and after it.
+  await tile(page, 1).locator('.pass-button.pass').focus();
   await page.evaluate(async () => (await import('/js/actions/reminders.js')).remind(0, 'initiative'));
   assert.equal(await tile(page, 1).getAttribute('data-reminder'), 'over');
-  assert.equal(await focused(page), 'P1 reminder-chip', 'a reminder covering the focused turn chip takes focus');
+  assert.equal(await focused(page), 'P1 pass', 'a reminder over the near row leaves the focused Pass');
+  assert.ok(await tile(page, 1).evaluate((player) => {
+    const [reminder, pass] = ['.reminder-chip', '.pass-button'].map(selector => player.querySelector(selector).getBoundingClientRect());
+    return reminder.right <= pass.left + 0.5 || pass.right <= reminder.left + 0.5 || reminder.bottom <= pass.top + 0.5 || pass.bottom <= reminder.top + 0.5;
+  }), 'the reminder keeps clear of the Pass');
   await page.clock.runFor(3000);
-  assert.equal(await focused(page), 'P1 active-chip', 'a focused reminder that ends hands focus to the turn chip under it');
-  // The turn chip keeps focus, as the same element, while another player's finger spends from the strip and redraws
-  // the tile's rows.
-  const chip = await tile(page, 1).locator('.active-chip').elementHandle();
+  assert.equal(await focused(page), 'P1 pass', 'and when the reminder ends');
+  // The Pass keeps focus, as the same element, while another player's finger spends from the strip and redraws the
+  // tile's rows.
+  const chip = await tile(page, 1).locator('.pass-button.pass').elementHandle();
   await page.evaluate(() => document.querySelector('.player:nth-child(1) .strip-spend[data-colour="W"]')
     .dispatchEvent(new PointerEvent('pointerdown', { button: 0, pointerId: 5, isPrimary: true, bubbles: true })));
   assert.deepEqual((await saved(page)).pools[0], [1, 1, 0, 0, 0, 0]);
-  assert.ok(await chip.evaluate(node => node === document.activeElement), 'the turn chip keeps focus through the redraw');
+  assert.ok(await chip.evaluate(node => node === document.activeElement), 'the Pass keeps focus through the redraw');
 
   // The eraser clears, and keeps focus while the strip holds its place; when the strip goes, focus moves to the next
-  // control on the tile, the turn chip.
+  // control on the tile, the Pass.
   await tile(page, 1).locator('.strip-clear').focus();
   await page.keyboard.press('Enter');
   assert.equal(await focused(page), 'P1 strip-clear');
   await page.clock.runFor(stripHoldTime);
-  assert.equal(await focused(page), 'P1 active-chip', 'the strip going hands focus to the turn chip');
+  assert.equal(await focused(page), 'P1 pass', 'the strip going hands focus to the Pass');
 }
 
 // Spending the last mana from the keyboard: focus stays on the spent colour while the strip holds still, then moves to

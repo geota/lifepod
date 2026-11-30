@@ -269,7 +269,7 @@ function audit() {
   const facts = { dialog: dialog?.id ?? null, mode: document.querySelector('#board').dataset.mode ?? null, drop: document.querySelector('#board').dataset.drop ?? '' };
   facts.focus = document.activeElement ? `${name(document.activeElement)} "${document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent.trim().slice(0, 30)}"` : null;
 
-  // 1. Targets under 44px. The life halves' touch area is the ::after half; turn chips have a 64 × 44 ::after.
+  // 1. Targets under 44px. The life halves' touch area is the ::after half; the Pass and chips have a 64 × 44 ::after.
   const targets = [...scope.querySelectorAll('button, [role="switch"], label.switch-row, input:not([type="checkbox"])')]
     .filter(el => visible(el) && !el.closest('[inert]') && !el.matches('.switch-row input'));
   for (const el of targets) {
@@ -394,12 +394,15 @@ function audit() {
     strip: '.mana-strip > *, .mana-far > *',
     // A turn reminder sits above the near edge, clear of the total and the glyphs, or takes the near edge for its 3 seconds.
     reminder: '.reminders > *',
+    // The Pass in its tile's near-right corner (PASS-SPEC.md), outside the badge rows.
+    pass: '.pass-button',
     layer: '.mode-layer button, .mode-layer .layer-hint, .mode-layer .identity-preview > *, .mode-layer .map-cell',
     rotate: '.rotate-badge',
   };
   const pairs = [['score', 'near'], ['score', 'far'], ['score', 'strip'], ['score', 'glyphs'], ['glyphs', 'near'], ['glyphs', 'far'], ['glyphs', 'strip'], ['near', 'far'], ['strip', 'far'],
     ['out', 'near'], ['out', 'far'], ['out', 'strip'], ['strip', 'near'],
-    ['reminder', 'score'], ['reminder', 'glyphs'], ['reminder', 'out'], ['reminder', 'far'], ['reminder', 'strip']];
+    ['reminder', 'score'], ['reminder', 'glyphs'], ['reminder', 'out'], ['reminder', 'far'], ['reminder', 'strip'],
+    ['pass', 'near'], ['pass', 'strip'], ['pass', 'reminder'], ['pass', 'score'], ['pass', 'glyphs'], ['pass', 'out'], ['pass', 'far']];
   const sizesBy = {};
   const note = (key, value) => { (sizesBy[key] ??= []).push(value); };
   for (const player of players) {
@@ -434,7 +437,7 @@ function audit() {
     note('swatch', width('.swatch'));
     note('identity toggle', width('.identity-toggle'));
     note('Me first', width('.first-go'));
-    note('turn chip', num('.turn-chip'));
+    note('Pass', num('.pass-button'));
     // The life total's text must fit between the glyphs.
     const score = player.querySelector('.score');
     if (visible(score) && score.scrollWidth > score.clientWidth + 1) add('clip', `${who(player)}life total "${score.value}" is wider than its box`);
@@ -464,8 +467,8 @@ function audit() {
         .map(kind => `${kind} ${game[kind][index]}`);
       if (game.identities[index] && Object.values(game.identity.show).some(Boolean) && ![...near.querySelectorAll('.ci-chip')].some(visible)) hidden.unshift('identity chip');
       if (hidden.length) add('hidden', `P${index + 1} mana strip hides ${hidden.join(', ')}`);
-      const turnChip = player.querySelector('.turn-chip');
-      if (turnChip && !visible(turnChip)) add('hidden', `P${index + 1} mana strip hides the turn chip (${turnChip.className})`);
+      const pass = player.querySelector('.pass-button');
+      if (pass && !visible(pass)) add('hidden', `P${index + 1} mana strip hides the Pass (${pass.className})`);
       // A strip too wide for its row folds into a chip there, and where the row can't fit, the chip goes under the far row
       // or, the last resort, ends the near row.
       const folded = ['fold', 'far', 'near'].includes(player.dataset.strip);
@@ -480,7 +483,9 @@ function audit() {
         const local = (el) => { let top = 0; for (let node = el; node && node !== face; node = node.offsetParent) top += node.offsetTop; return { top, bottom: top + el.offsetHeight }; };
         const strip = local(player.querySelector('.mana-strip'));
         const chips = [...player.querySelectorAll('.badges.near > *, .badges.far > *')].filter(visible).map(local);
-        const nearTop = Math.min(...[...player.querySelectorAll('.badges.near > *')].filter(visible).map(chip => local(chip).top));
+        // The near row's line: its chips, or on the Pass's tile the row's box, which is at least as tall as the Pass.
+        const nearRow = player.querySelector('.badges.near');
+        const nearTop = player.dataset.pass && visible(nearRow) ? local(nearRow).top : Math.min(...[...player.querySelectorAll('.badges.near > *')].filter(visible).map(chip => local(chip).top));
         if (Number.isFinite(nearTop) && (strip.bottom > nearTop + 0.5 || nearTop - strip.bottom > 3)) add('place', `P${index + 1} mana strip isn't just above the near row (${px(strip.bottom)} against ${px(nearTop)})`);
         if (chips.some(chip => chip.top < strip.bottom - 0.5 && strip.top < chip.bottom - 0.5)) add('place', `P${index + 1} mana strip shares a line with a badge`);
       }
