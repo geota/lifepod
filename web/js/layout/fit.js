@@ -152,21 +152,40 @@ function fitAroundStrips(level) {
     nearCap = null;
     return drawn();
   };
-  let best = { cap: /** @type {number | null} */ (null), drawn: drawn() };
-  // Reading the smaller sizes resets the near row's type, which is put back if no try can win.
+  // What a try leaves, so the best can be put back without fitting it again.
   const edge = /** @type {HTMLElement} */ (board.querySelector('.near-edge'));
-  const kept = [sizeProperties.near, fullProperties.near].map(property => [property, edge.style.getPropertyValue(property)]);
-  const caps = smallerFullSizes('near', rows[0]);
-  let last = /** @type {number | null | undefined} */ (undefined);
-  for (const cap of caps) {
+  const players = /** @type {HTMLElement[]} */ ([...board.children]);
+  const controls = players.map(player => /** @type {HTMLElement} */ (player.querySelector('.controls')));
+  const snapshot = () => ({
+    levels: dropLevels, order: wrapFirst, size: edge.style.getPropertyValue(sizeProperties.near), full: edge.style.getPropertyValue(fullProperties.near),
+    strips: players.map(player => player.dataset.strip),
+    scores: controls.map(node => [node.style.getPropertyValue('--score-size'), node.style.getPropertyValue('--score-lift')]),
+  });
+  /** @param {ReturnType<typeof snapshot>} kept */
+  const restore = (kept) => {
+    dropLevels = kept.levels;
+    wrapFirst = kept.order;
+    syncDropTokens(dropLevels);
+    setEdges('near', sizeProperties.near, kept.size);
+    setEdges('near', fullProperties.near, kept.full);
+    players.forEach((player, index) => {
+      const place = kept.strips[index];
+      if (place === undefined) delete player.dataset.strip;
+      else player.dataset.strip = place;
+    });
+    controls.forEach((node, index) => {
+      setStyle(node, '--score-size', kept.scores[index][0]);
+      setStyle(node, '--score-lift', kept.scores[index][1]);
+    });
+  };
+  let best = { kept: snapshot(), drawn: drawn() };
+  for (const cap of smallerFullSizes('near', rows[0])) {
     // A try draws no larger than the full type it starts from, so one no larger than the best can't win.
     if (cap <= best.drawn + 0.01) break;
     const next = fitFrom(cap);
-    last = cap;
-    if (next > best.drawn + 0.01) best = { cap, drawn: next };
+    if (next > best.drawn + 0.01) best = { kept: snapshot(), drawn: next };
   }
-  if (last === undefined) for (const [property, value] of kept) setEdges('near', property, value);
-  else if (best.cap !== last) fitFrom(best.cap);
+  restore(best.kept);
 }
 
 // How large a badge row may grow at a larger Badge size (css/tile.css): one row, 1.7em tall, between each edge and the
