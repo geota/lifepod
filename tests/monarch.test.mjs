@@ -283,7 +283,7 @@ for (const [name, engine] of Object.entries(engines)) {
 async function checkReminders(t, engine) {
   const page = await openPage(t, engine, {
     clock: true,
-    game: savedGame(4, { counters: { commander: true, ...designations }, turns: 'turns', turn: { first: 0, active: 0, round: 1 }, monarch: 0, initiative: 1 }),
+    game: savedGame(4, { counters: { commander: true, ...designations }, turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 1 }, monarch: 0, initiative: 1 }),
   });
   const turnChip = number => tile(page, number).locator('.pass-button.pass');
   assert.deepEqual(await reminders(page), [[], [], [], []], 'nothing on load');
@@ -345,7 +345,7 @@ for (const [name, engine] of Object.entries(engines)) {
 async function checkSteadyReminders(t, engine) {
   const page = await openPage(t, engine, {
     clock: true,
-    game: savedGame(4, { counters: { commander: true, ...designations }, turns: 'turns', turn: { first: 0, active: 0, round: 1 }, monarch: 0, initiative: 1 }),
+    game: savedGame(4, { counters: { commander: true, ...designations }, turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 1 }, monarch: 0, initiative: 1 }),
   });
   await tile(page, 1).locator('.pass-button.pass').tap();
   assert.deepEqual(await reminders(page), [['monarch'], ['initiative'], [], []]);
@@ -382,7 +382,7 @@ for (const [name, engine] of Object.entries(engines)) {
 // lower and clear of a total it then rises into. With motion it goes where it goes without.
 async function checkRestingReminders(t, engine) {
   const game = savedGame(4, {
-    counters: { commander: true, poison: true, ...designations }, poison: [1, 1, 1, 1], turns: 'turns', turn: { first: 0, active: 0, round: 1 }, monarch: 0, initiative: 1,
+    counters: { commander: true, poison: true, ...designations }, poison: [1, 1, 1, 1], turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 1 }, monarch: 0, initiative: 1,
   });
   const placed = async (motion) => {
     const page = await openPage(t, engine, { game, clock: true, motion, viewport: { width: 1100, height: 500 } });
@@ -400,14 +400,14 @@ for (const [name, engine] of Object.entries(engines)) {
 async function checkStartReminders(t, engine) {
   const page = await openPage(t, engine, {
     clock: true,
-    game: savedGame(4, { counters: { ...designations }, turns: 'turns', turn: { first: null, active: null, round: 1 }, initiative: 2, monarch: null }),
+    game: savedGame(4, { counters: { ...designations }, turns: 'turns', passButton: 'tile', turn: { first: null, active: null, round: 1 }, initiative: 2, monarch: null }),
   });
   await tile(page, 3).locator('.pass-button.start').tap();
   assert.deepEqual(await reminders(page), [[], [], ['initiative'], []], 'a Start chip starts their turn');
   await page.clock.runFor(reminderTime);
   assert.deepEqual(await reminders(page), [[], [], [], []]);
 
-  await seedGame(page, savedGame(4, { counters: { ...designations }, scores: [40, 40, 1, 40], turns: 'turns', turn: { first: 0, active: 0, round: 1 }, initiative: 2 }));
+  await seedGame(page, savedGame(4, { counters: { ...designations }, scores: [40, 40, 1, 40], turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 1 }, initiative: 2 }));
   await lose(page, 3);
   assert.deepEqual(await holders(page), { monarch: null, initiative: 0 });
   assert.deepEqual(await reminders(page), [['initiative'], [], [], []], 'taking the initiative by handoff ventures');
@@ -421,7 +421,7 @@ for (const [name, engine] of Object.entries(engines)) {
 // after the "Goes first" beat or sooner by ✕ or Escape (SPEC-COMPLIANCE B2).
 const firstBeat = 700;
 async function checkFirstPickReminder(t, engine) {
-  const game = savedGame(4, { counters: { ...designations }, turns: 'turns', turn: { first: null, active: null, round: 1 }, initiative: 1, monarch: null });
+  const game = savedGame(4, { counters: { ...designations }, turns: 'turns', passButton: 'tile', turn: { first: null, active: null, round: 1 }, initiative: 1, monarch: null });
   const page = await openPage(t, engine, { clock: true, motion: 'no-preference', game });
   const ask = async () => {
     await page.locator('#round-button').tap();
@@ -452,7 +452,7 @@ async function checkFirstPickReminder(t, engine) {
 async function checkNoReminderBeforeTurns(t, engine) {
   const page = await openPage(t, engine, {
     clock: true,
-    game: savedGame(4, { counters: { ...designations }, turns: 'turns', turn: { first: null, active: null, round: 1 }, initiative: null, monarch: null }),
+    game: savedGame(4, { counters: { ...designations }, turns: 'turns', passButton: 'tile', turn: { first: null, active: null, round: 1 }, initiative: null, monarch: null }),
   });
   await button(page, 'Counters').tap();
   await cell(page, 3, 'initiative').tap();

@@ -21,7 +21,7 @@ const allParts = { indicator: true, symbol: true, name: true };
 function worstGame(count, { damage = () => 19, show = allParts, poison = () => 19, identities = longIdentities, everyCounter = true, turns = false, first = 1, badgeSize } = {}) {
   return {
     ...(badgeSize ? { badgeSize } : {}),
-    ...(turns ? { turns: 'turns', turn: { first, active: 0, round: 12 } } : {}),
+    ...(turns ? { turns: 'turns', passButton: 'tile', turn: { first, active: 0, round: 12 } } : {}),
     startingLife: 40, scores: Array(count).fill(40), rotations: Array(count).fill(0), keepAwake: true, landscapeAngle: 90,
     colors: [], counters: { commander: true, poison: true, energy: everyCounter, experience: everyCounter, rad: everyCounter },
     poison: seats.slice(0, count).map(poison), casts: Array(count).fill(49), identities: identities.slice(0, count),

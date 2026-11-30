@@ -5,13 +5,14 @@
 import {
   badgeSizeOrder, clockwiseEdges, countKinds, defaultTileSet, diceChoices, diceLedgerCap, identityBackgrounds, identityColours, identityParts,
   identitySettingsVersion, manaColours, maxCount, maxRound, maxStartingLife, playerCounts, quarterTurns, reminderKinds,
-  styleOrder, swatches, tileSetOrder, trackers, trackTabKinds, turnModes,
+  passButtons, styleOrder, swatches, tileSetOrder, trackers, trackTabKinds, turnModes,
 } from './data.js';
 import { emptyHistory, fitHistory } from './history.js';
 
 /** @typedef {import('./data.js').BadgeSize} BadgeSize */
 /** @typedef {import('./data.js').CountKind} CountKind */
 /** @typedef {import('./data.js').IdentityPart} IdentityPart */
+/** @typedef {import('./data.js').PassButton} PassButton */
 /** @typedef {import('./data.js').QuarterTurn} QuarterTurn */
 /** @typedef {import('./data.js').Reminders} Reminders */
 /** @typedef {import('./data.js').Style} Style */
@@ -228,6 +229,8 @@ function fitsRoll(roll) {
  * @property {number[]} treasure Each player's Treasure tokens, 0 to maxCount. Only a new game empties it.
  * @property {boolean[]} keepMana Each player's Keep: whether the turn passing leaves their pool alone.
  * @property {TurnMode} turns
+ * @property {PassButton} passButton Where the turn's Pass is: the pill's round button alone ('shared'), or also the
+ *   active tile's corner ('tile').
  * @property {Turn} turn
  * @property {TileSet} tileColours
  * @property {boolean} shuffleColours Whether each new game deals every player a random tile colour.
@@ -282,7 +285,7 @@ export function loadGame(read, landscapeAngle) {
     landscapeAngle, colors: fitColors([], 4),
     counters: fitTrackers(), .../** @type {Record<CountKind, number[]>} */ (Object.fromEntries(countKinds.map(kind => [kind, fitCounts([], 4)]))),
     identities: fitIdentities([], 4), identity: fitIdentitySettings(), commanderDamage: fitDamage([], 4),
-    manaPool: false, autoEmpty: true, pools: fitPools([], 4), treasure: fitCounts([], 4), keepMana: fitFlags([], 4), turns: 'off', turn: fitTurn(null, 4), tileColours: defaultTileSet, shuffleColours: false,
+    manaPool: false, autoEmpty: true, pools: fitPools([], 4), treasure: fitCounts([], 4), keepMana: fitFlags([], 4), turns: 'off', passButton: 'shared', turn: fitTurn(null, 4), tileColours: defaultTileSet, shuffleColours: false,
     badgeSize: 'default', style: null, monarch: null, initiative: null, reminders: fitReminders(), trackTab: 'damage',
     history: emptyHistory(), dice: fitDice(),
   };
@@ -320,6 +323,8 @@ export function loadGame(read, landscapeAngle) {
       treasure: fitCounts(board.treasure, count),
       keepMana: fitFlags(board.keepMana, count),
       turns: turnModes.includes(saved.turns) ? saved.turns : 'off',
+      // A save from before the setting, or with an unknown place, gets the default: the pill's round button alone.
+      passButton: passButtons.includes(saved.passButton) ? saved.passButton : 'shared',
       turn: fitTurn(board.turn, count),
       // A save from before the setting, or with an unknown set, gets the default.
       tileColours: tileSetOrder.includes(saved.tileColours) ? saved.tileColours : defaultTileSet,

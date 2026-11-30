@@ -1,7 +1,7 @@
-// Settings' sections that save the moment they change (design/polish/SETTINGS-SPEC.md): Track's switches, Turns and
-// mana, Reminders, Identity, and Table's keep awake, tile colours and their shuffle, badge size and style, with what each
-// redraws on the board. Importing this module wires them; settings.js draws them all with renderOptions as settings
-// opens.
+// Settings' sections that save the moment they change (design/polish/SETTINGS-SPEC.md): Track's switches, Turns, the
+// Pass button and mana, Reminders, Identity, and Table's keep awake, tile colours and their shuffle, badge size and
+// style, with what each redraws on the board. Importing this module wires them; settings.js draws them all with
+// renderOptions as settings opens.
 
 import { handOnLeavers } from '../actions/board.js';
 import { askFirst, setAskFirst } from '../actions/mode.js';
@@ -21,6 +21,7 @@ import { game, saveGame as saveNow, turnSteps } from '../state/state.js';
 import { notchedSlider } from './slider.js';
 
 /** @typedef {import('../logic/data.js').IdentityPart} IdentityPart */
+/** @typedef {import('../logic/data.js').PassButton} PassButton */
 /** @typedef {import('../logic/data.js').Reminders} Reminders */
 /** @typedef {import('../logic/data.js').Style} Style */
 /** @typedef {import('../logic/data.js').TurnMode} TurnMode */
@@ -30,6 +31,9 @@ const manaSwitch = /** @type {HTMLInputElement} */ (document.querySelector('#man
 const autoEmptySwitch = /** @type {HTMLInputElement} */ (document.querySelector('#auto-empty-switch'));
 const autoEmptyRow = /** @type {HTMLLabelElement} */ (document.querySelector('#auto-empty-row'));
 const turnChoices = /** @type {HTMLParent<HTMLButtonElement>} */ (document.querySelector('#turn-choices'));
+const passButtonRow = /** @type {HTMLDivElement} */ (document.querySelector('#pass-button-row'));
+const passButtonChoices = /** @type {HTMLParent<HTMLButtonElement>} */ (document.querySelector('#pass-button-choices'));
+const passButtonNote = /** @type {HTMLParagraphElement} */ (document.querySelector('#pass-button-note'));
 const identityNote = /** @type {HTMLParagraphElement} */ (document.querySelector('#identity-note'));
 const identityShowSwitches = /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#identity-show input'));
 const identityBackgroundChoices = /** @type {HTMLParent<HTMLButtonElement>} */ (document.querySelector('#identity-background'));
@@ -52,13 +56,17 @@ export function renderOptions() {
   renderStyleSetting();
 }
 
-// Track's own state: the switches, the Turns choice, and the auto-empty switch, which only shows while it applies.
+// Track's own state: the switches, the Turns choice, and the Pass button choice and the auto-empty switch, which only
+// show while they apply.
 function renderTrackSheet() {
   for (const tracker of trackers) /** @type {HTMLInputElement} */ (document.querySelector(`#${tracker}-switch`)).checked = game.counters[tracker];
   manaSwitch.checked = game.manaPool;
   autoEmptySwitch.checked = game.autoEmpty;
   autoEmptyRow.hidden = !game.manaPool || game.turns === 'off';
   for (const choice of turnChoices.children) choice.setAttribute('aria-pressed', String(choice.dataset.turns === game.turns));
+  passButtonRow.hidden = passButtonNote.hidden = game.turns === 'off';
+  for (const choice of passButtonChoices.children) choice.setAttribute('aria-pressed', String(choice.dataset.passButton === game.passButton));
+  passButtonNote.textContent = passButtonNotes[game.passButton];
   syncSettingsCue();
 }
 
@@ -149,6 +157,25 @@ for (const choice of turnChoices.children) {
     saveGame();
     renderTrackSheet();
     renderRemindersSection();
+    renderAllBadges();
+  });
+}
+// The Pass button saves the moment it changes, and isn't a game step. Shared, the default, leaves the Pass to the
+// pill's round button; On each tile adds the Pass in the active tile's corner (design/polish/PASS-SPEC.md). Only the
+// tiles change, so whose turn it is stays, and the rows are fitted again with or without the Pass's room.
+/** @type {Record<PassButton, string>} */
+const passButtonNotes = {
+  shared: 'The round button in the middle passes the turn for everyone. Hold it to step back.',
+  tile: 'The player whose turn it is also has a Pass in their tile\'s corner. Hold it to step back.',
+};
+for (const choice of passButtonChoices.children) {
+  choice.addEventListener('click', () => {
+    const place = /** @type {PassButton} */ (choice.dataset.passButton);
+    if (place === game.passButton) return;
+    game.passButton = place;
+    saveGame();
+    renderTrackSheet();
+    resetDrops();
     renderAllBadges();
   });
 }

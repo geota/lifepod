@@ -96,19 +96,22 @@ function reminderChip(index, kind) {
 // Where the turn is, for a Pass's press: the press is over once someone else steps the turn (bindStep).
 const turnNow = () => `${game.turns} ${game.turn.active} ${game.turn.round}`;
 
-// The first player's small flag, which leads their near row in Turn by turn. In Rounds the flag is on the Pass instead.
+// The first player's small flag, which leads their near row in Turn by turn. In Rounds it does too while the Pass is
+// shared (Settings → Pass button); on each tile, the flag is on the tile's Pass instead.
 /** @returns {Keyed[]} */
 function turnItems(index) {
-  if (game.turns !== 'turns' || game.turn.first !== index) return [];
+  if (game.turn.first !== index || game.turns === 'off' || (game.turns === 'rounds' && game.passButton === 'tile')) return [];
   return [{ key: 'flag', create: () => element('span', 'chip flag-chip', icon('flag'), visuallyHidden('Went first')) }];
 }
 
 // What a tile's Pass shows (design/polish/PASS-SPEC.md §3.3), or null for nothing. Turn by turn: 'pass' on the active
 // tile, or, with nobody's turn yet, 'start' on every tile of a player still in. Rounds: 'round', the first player's flag
-// and the round, which steps the round rather than pass a turn.
+// and the round, which steps the round rather than pass a turn. With the Pass shared (Settings → Pass button, the
+// default) no tile has one: the pill's round button passes, and with nobody's turn it asks who goes first.
 /** @returns {'pass' | 'start' | 'round' | null} */
 function passState(index) {
   const { first, active } = game.turn;
+  if (game.passButton !== 'tile') return null;
   if (game.turns === 'rounds') return first === index ? 'round' : null;
   if (game.turns !== 'turns') return null;
   if (active === index) return 'pass';

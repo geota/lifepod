@@ -12,6 +12,7 @@
 /** @typedef {'monarch' | 'initiative'} DesignationKind */
 /** @typedef {'indicator' | 'symbol' | 'name'} IdentityPart */
 /** @typedef {'off' | 'rounds' | 'turns'} TurnMode */
+/** @typedef {'shared' | 'tile'} PassButton */
 /** @typedef {'classic' | 'soft' | 'jewel' | 'clear'} TileSet */
 /** @typedef {'default' | 'large' | 'larger'} BadgeSize */
 /** @typedef {'material' | 'glass'} Style */
@@ -170,6 +171,9 @@ export const manaColours = [...identityColours, { id: 'C', name: 'colourless' }]
 // Each player's Keep (game.keepMana, §4) stops the turn passing from emptying their pool.
 // Turns (design/polish/SPEC.md §8): off, rounds (the first player's flag counts rounds) or turn by turn.
 export const turnModes = ['off', 'rounds', 'turns'];
+// Settings → Pass button (SPEC.md §8, PASS-SPEC.md's as-built note): 'shared', the default, keeps the Pass on the pill's
+// round button alone; 'tile' adds the Pass in the active tile's near-right corner.
+export const passButtons = ['shared', 'tile'];
 // Play order is clockwise on screen, which is passing to the left. Seat rotation doesn't change it.
 /** @type {Record<number, number[]>} */
 export const playOrders = { 2: [0, 1], 3: [0, 2, 1], 4: [0, 1, 3, 2], 5: [0, 1, 4, 3, 2], 6: [0, 1, 4, 5, 3, 2] };
@@ -202,7 +206,7 @@ export const historyFields = [
   'commanderDamage', 'pools', 'treasure', 'keepMana', 'turn', 'monarch', 'initiative',
 ];
 export const settingsFields = [
-  'keepAwake', 'landscapeAngle', 'counters', 'identity', 'manaPool', 'autoEmpty', 'turns', 'tileColours',
+  'keepAwake', 'landscapeAngle', 'counters', 'identity', 'manaPool', 'autoEmpty', 'turns', 'passButton', 'tileColours',
   'shuffleColours', 'badgeSize', 'style', 'reminders', 'trackTab', 'history', 'dice',
 ];
 // The saved history's format, and its cap: the newest 500 steps, and at most 64 KB of them as JSON.

@@ -298,6 +298,7 @@ The sheet is `min(600px, 100% − 32px)` wide and 348px tall, so it fits the tar
 - **Header:** ‹ · "Track" · ✕.
 - **Switch rows, three per line:** Commander, Poison, Energy, Experience, Rad, Mana pool (*as built, MANA-SPEC-v2:* Mana and Treasure).
 - **Turns:** segmented Off · Rounds · Turn by turn.
+- **Pass button:** segmented Shared · On each tile (§8), shown only while Turns isn't Off.
 - **"Empty mana pools when the turn passes":** a switch row, shown only while Mana pool is on and Turns isn't Off.
 
 ### 4.4 Identity sheet
@@ -360,18 +361,21 @@ The sheet is `min(600px, 100% − 32px)` wide and 348px tall, so it fits the tar
   - Six chips are taller than a 6-player tile's middle band.
   - Splitting identity (near edge) from counters (right side) means two places to look.
 - Commander damage stays on the far row. *As built:* its type is 1.7em of the badge size (27.2px with 4 players and 21.25px with 6 on the target), not a fixed 26px.
-- *As built:* in Turn by turn the first player's small flag (§8) leads the near row, before the identity chip. The Pass (§8) sits in the tile's near-right corner, outside the row.
+- *As built:* in Turn by turn the first player's small flag (§8) leads the near row, before the identity chip, and in Rounds too while the Pass button is Shared. With the Pass button On each tile, the Pass (§8) sits in the tile's near-right corner, outside the row.
 
 ## 8. Turns (Q10: B, with both models; Q11: Auto)
 
 ![Turns](renders/spec-turns.png)
 
 - **Setting:** Settings → Track → Turns: **Off** (default) · **Rounds** · **Turn by turn**.
+- **Setting:** Settings → Track → **Pass button**: **Shared** (default) · **On each tile** (*added 30 November 2026*; the owner made the alpha.22 Pass configurable). It shows only while Turns isn't Off, under Turns, with a note that says what the choice does. It's a setting (`game.passButton`, §10.1), so changing it is no undo step, a new game keeps it, and the board redraws at once, with its rows fitted again.
+  - **Shared:** no tile has a Pass, Start or Rounds flag button. The pill's round button is the Pass (below): it shows the round, a tap passes, a hold steps back, and with nobody's turn it asks who goes first. The first player keeps the small flag chip in their near row, in Rounds as in Turn by turn, and the active tile still lifts. No row keeps `--pass-room`, so the board fits as it did before the Pass.
+  - **On each tile:** the Pass in the tile's corner below, as alpha.22 shipped it, besides the pill's round button.
 - **Who goes first?** opens automatically:
   - on every new game while Turns isn't Off;
   - when Turns changes from Off to on (decided: the game needs a first player).
   - Each tile offers "Me first". The pill holds a shuffle button (a random pick from `crypto.getRandomValues`, highlighting tiles in turn for about 0.8s) the dice (tables usually roll for it; closing the dice page comes back to the question) and ✕ to skip. The dice button opens as the finger lifts and skips the click after another press, since it takes the round button's place when the round button opens the question.
-  - Skipping leaves no first player: no flag, round 1, and in Turn by turn no active tile until someone taps a tile's **Start** (the untap symbol and "Start", in the Pass's corner; "Pass" is only ever on the active tile).
+  - Skipping leaves no first player: no flag, round 1, and in Turn by turn no active tile until someone starts a turn: from the pill's round button, which asks who goes first, or, with the Pass button On each tile, a tile's **Start** (the untap symbol and "Start", in the Pass's corner; "Pass" is only ever on the active tile).
 - **Play order is clockwise on screen, which is passing to the left:**
 
   | Players | Order |
@@ -384,22 +388,23 @@ The sheet is `min(600px, 100% − 32px)` wide and 348px tall, so it fits the tar
 
   Seat rotation doesn't change it.
 - **Rounds:**
-  - The first player's tile shows the flag and the round (⚑ 3) in the Pass's corner (below), outlined in the seat colour. It steps the round rather than pass a turn, so it keeps the flag and the round, not "Pass". No tile lifts.
+  - Shared: the first player's near row leads with the small flag chip, and the pill's round button steps the round.
+  - On each tile: the first player's tile shows the flag and the round (⚑ 3) in the Pass's corner (below), outlined in the seat colour. It steps the round rather than pass a turn, so it keeps the flag and the round, not "Pass". No tile lifts.
   - Tap: next round. Hold: back one (minimum 1).
 - **Turn by turn:**
   - The active tile's panel lifts 14% toward its seat colour, with a 3px inset ring in `--seat`.
-  - It shows **[untap symbol] Pass** in its corner (below), filled with the seat colour. Tap: pass to the next player in order, skipping anyone who is out (`isOut`). The round goes up when play reaches the first player again. Hold (0.5s): step back one turn. The round isn't on the tile; the pill prints it.
-  - With nobody's turn yet, every tile of a player still in shows **[untap symbol] Start** in the same corner, outlined.
+  - On each tile, it shows **[untap symbol] Pass** in its corner (below), filled with the seat colour. Tap: pass to the next player in order, skipping anyone who is out (`isOut`). The round goes up when play reaches the first player again. Hold (0.5s): step back one turn. The round isn't on the tile; the pill prints it.
+  - With nobody's turn yet, on each tile, every tile of a player still in shows **[untap symbol] Start** in the same corner, outlined. Shared, the pill's round button asks who goes first.
   - The first player keeps a small flag chip, which leads their near row.
   - **The icon is Mana's untap symbol `\e61b`** (decided): every turn begins by untapping, it's one glyph, and it reads instantly to players.
-- **The Pass** (*updated 30 November 2026*, design/polish/PASS-SPEC.md option A; the owner: "This should always be in a single spot for each player"). It replaced the "[untap] Turn 3" chip that led the near row and moved with what the row held.
+- **The Pass** on each tile (*updated 30 November 2026*, design/polish/PASS-SPEC.md option A; the owner: "This should always be in a single spot for each player"; only with the Pass button On each tile since the same day). It replaced the "[untap] Turn 3" chip that led the near row and moved with what the row held.
   - **Where:** the tile's near-right corner from its player's view, on the near row's line (`bottom: max(8 × grow, --clear-near)`), 3px in from the side (`--clear-end` where the pill reaches past it). It's the near edge's last child but outside the badge rows, so nothing in a row moves it and auto-drop never touches it: "Pass" stays at every drop level. It goes from tile to tile with the turn, always to the same corner. Other tiles show nothing there.
   - **Type:** the near row's full type (`--near-full-size` or `--near-row-size`), never the shrunk `--near-badge-size`. **Hit area:** at least 64 × 44, anchored to the corner, running to the tile's near edge and side.
   - **Room:** only the tile that shows a Pass (or Start, or the Rounds flag; `data-pass`) keeps room for it on its near row: `--pass-room`, the wider of "Start" and "Pass" at the row's full type, 2px to spare and the row's gap (fit.js measures it in ems as `--pass-em`). The row stays centred under the total while it fits, with a shrinkable spacer on the other side, and slides away from the Pass when it doesn't. The row is at least as tall as the Pass, so a mana strip above it clears the Pass. With no near row, the strip comes down to the near row's line and keeps the same room. A reminder keeps clear of it above the near edge or over it. The room costs a fit step only on the busiest boards: the worst case at the target drops the symbol too in San Francisco, 640 × 360 at 5 players can wrap the holder's row, and at 568 × 320 with 5 or 6 players, every counter and mana floating, the holder's row can take three lines at 9px, where the totals shrink to clear it (as they do for a mana row, in `fitScore`).
   - **Name:** "Pass the turn to Player 4", the next player still in as a tap finds them (`turnForward`), or "Pass the turn" in the last round, where play holds. Start keeps "Start Player 3's turn" and the flag "Round 4. Next round". A pass from the keyboard moves focus to the new holder's Pass.
   - Board modes hide it with the rows. A player who is out keeps their Pass at full strength while it's still their turn.
 - **Both modes:**
-  - The pill leads with a round button, the number printed twice like a card index so both sides can read it. Tap does the same as the Pass, so anyone can act; hold steps back. It's the shared Pass anyone can reach.
+  - The pill leads with a round button, the number printed twice like a card index so both sides can read it. Tap does the same as the Pass, so anyone can act; hold steps back. It's the shared Pass anyone can reach, and with the Pass button Shared (the default) the only one.
   - Turn steps save at once, and each is one step of the game's history (MANA-UNDO-SPEC §6), with the pools it emptied; the hold stays, and is a step of its own. *As built (M4):* an undo or redo of a turn step empties the hold-back buffer, so a hold after it steps back by the play order, as after a relaunch.
   - The last round is 999 (`maxRound`). Play holds there rather than start round 1000: in Rounds the flag stays at 999, and turn by turn the turn stays with the last player before the first player's seat.
   - **Off** hides everything about turns but keeps the state, so switching back on mid-game resumes. Only the Off → on change asks "Who goes first?" again, for a game with no first player.
@@ -498,6 +503,7 @@ The sheet is `min(600px, 100% − 32px)` wide and 348px tall, so it fits the tar
 | `keepMana` | boolean[players] (MANA-SPEC-v2) | all false | each `=== true` (`fitFlags`) |
 | `autoEmpty` | boolean | true | `!== false` |
 | `turns` | `'off' \| 'rounds' \| 'turns'` | `'off'` | enum |
+| `passButton` | `'shared' \| 'tile'` (§8), a setting | `'shared'` | enum |
 | `turn` | `{ first: int\|null, active: int\|null, round: int 1–999 }` | `{ null, null, 1 }` | indices must be valid seats; the round is capped at `maxRound` (999), and turn steps hold there |
 | `identity` | `{ show: { indicator, symbol, name }, background: 'symbol'\|'default'\|'off', version: 2 }` | `{ show: {true, false, true}, 'symbol', 2 }` | without `version`, `'off'` → `'default'` and `'indicator'` → `'symbol'` (§2.3) |
 | `colors` | as today, swatch index 0–11 | seats 1–6 defaults | `fitColors` with 12 swatches |

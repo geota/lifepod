@@ -12,7 +12,9 @@
 // both styles (the Style setting: Material and Glass, design/polish/STYLE.md) and at every Badge size (Settings → Table:
 // the board at rest, rotating seats and with turn reminders, where the badge rows show, at Large and Larger); the
 // screenshots are Material, plus a set in Glass named glass-… and the target's 3- and 5-player boards with mana
-// floating at each Badge size, named …-badge-<size>.
+// floating at each Badge size, named …-badge-<size>. The seeds keep the default Pass button, Shared; the sweep measures the
+// board at rest, rotating seats and with reminders again with the Pass on each tile, and a few screenshots show it
+// (…-pass-tile).
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium, webkit } from 'playwright-core';
@@ -606,6 +608,9 @@ async function shots() {
     { size: 'target', count: 5, seed: 'everything', mode: 'damage' },
     { size: 'stress', count: 5, seed: 'everything', mode: 'damage' },
     ...[3, 5].flatMap(count => badgeSizes.map(badge => ({ size: 'target', count, seed: 'floating', mode: 'rest', badge }))),
+    // The Pass on each tile (Settings → Pass button), named …-pass-tile.
+    ...['target', 'stress'].flatMap(size => ['everything', 'commander', 'startTurns'].map(seed => ({ size, count: 4, seed, mode: 'rest', passButton: 'tile' }))),
+    { size: 'stress', count: 6, seed: 'floating', mode: 'rest', passButton: 'tile' },
   );
   // Glass: the board, a mode, settings and the dialogs, at the target and the stress size.
   for (const size of ['target', 'stress']) {
@@ -617,15 +622,15 @@ async function shots() {
     const scale = Math.min(2, Math.floor((1799 / sizes[size].width) * 100) / 100);
     const page = await openSize(size, { scale });
     for (const item of items) {
-      const game = seeds[item.seed](item.count);
+      const game = { ...seeds[item.seed](item.count), ...(item.passButton && { passButton: item.passButton }) };
       if (!available(item.mode, game)) continue;
       const style = item.style ?? 'material';
       await load(page, game, style, item.badge);
       await enter(page, item.mode, game);
-      const file = `${style === 'glass' ? 'glass-' : ''}${size}-${item.count}p-${item.seed}-${item.mode}${item.badge ? `-badge-${item.badge}` : ''}.png`;
+      const file = `${style === 'glass' ? 'glass-' : ''}${size}-${item.count}p-${item.seed}-${item.mode}${item.badge ? `-badge-${item.badge}` : ''}${item.passButton ? `-pass-${item.passButton}` : ''}.png`;
       await page.screenshot({ path: `${outDir}${file}` });
       const result = await page.evaluate(audit);
-      record({ style, size, count: item.count, seed: item.seed, mode: item.mode, badge: item.badge ?? 'default', shot: file }, result);
+      record({ style, size, count: item.count, seed: item.passButton ? `${item.seed}, Pass on each tile` : item.seed, mode: item.mode, badge: item.badge ?? 'default', shot: file }, result);
       report.push({ file, ...result.facts, problems: result.problems.length });
       await leave(page);
     }
@@ -670,15 +675,29 @@ async function sweep() {
         for (const seedName of Object.keys(seeds)) {
           const parts = showCombos[combo++ % showCombos.length];
           const game = ['everything', 'floating'].includes(seedName) ? seeds[seedName](count) : withShow(seeds[seedName](count), parts);
+          const seed = ['everything', 'floating'].includes(seedName) ? seedName : `${seedName} (show ${parts.join('+') || 'none'})`;
           await load(page, game, style, badge);
           for (const mode of badge === 'default' ? boardModes : ['rest', 'rotate', 'reminders']) {
             if (!available(mode, game)) continue;
             await enter(page, mode, game);
-            record({ style, size, badge, count, seed: ['everything', 'floating'].includes(seedName) ? seedName : `${seedName} (show ${parts.join('+') || 'none'})`, mode }, await page.evaluate(audit));
+            record({ style, size, badge, count, seed, mode }, await page.evaluate(audit));
             runs++;
             await leave(page);
             // "Who goes first?" changes the game; start the next mode from the seed again.
             if (mode === 'first' || mode === 'rotate') await load(page, game, style, badge);
+          }
+          // The seeds are Shared, the default Pass button. With Turns on, the states that show the badge rows again with
+          // the Pass on each tile (design/polish/PASS-SPEC.md), where its holder's row keeps room for it.
+          if (game.turns === 'off') continue;
+          const tiled = { ...game, passButton: 'tile' };
+          await load(page, tiled, style, badge);
+          for (const mode of ['rest', 'rotate', 'reminders']) {
+            if (!available(mode, tiled)) continue;
+            await enter(page, mode, tiled);
+            record({ style, size, badge, count, seed: `${seed}, Pass on each tile`, mode }, await page.evaluate(audit));
+            runs++;
+            await leave(page);
+            if (mode === 'rotate') await load(page, tiled, style, badge);
           }
         }
       }

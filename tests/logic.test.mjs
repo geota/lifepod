@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fc from 'fast-check';
 import {
   badgeSizeOrder, countKinds, designationKinds, diceChoices, diceLedgerCap, historyBytes, historyCap, historyFields, historyVersion, identityBackgrounds,
-  identityParts, identitySettingsVersion, manaColours, maxCount, maxRound, maxStartingLife, playOrders, playerCounts,
+  identityParts, identitySettingsVersion, manaColours, maxCount, maxRound, maxStartingLife, passButtons, playOrders, playerCounts,
   pillTools, reminderKinds, settingsFields, stepKinds, styleOrder, swatches, tileSetOrder, trackers, trackTabKinds, turnModes,
 } from '../web/js/logic/data.js';
 import {
@@ -45,6 +45,7 @@ function gameProblems(g) {
   if (!countRow(g.treasure, n)) p.push('treasure');
   if (!(Array.isArray(g.keepMana) && g.keepMana.length === n && g.keepMana.every(v => typeof v === 'boolean'))) p.push('keepMana');
   if (!turnModes.includes(g.turns)) p.push('turns');
+  if (!passButtons.includes(g.passButton)) p.push('passButton');
   if (!(seatOrNull(g.turn.first, n) && seatOrNull(g.turn.active, n) && Number.isInteger(g.turn.round) && g.turn.round >= 1 && g.turn.round <= maxRound)) p.push('turn');
   if (!tileSetOrder.includes(g.tileColours)) p.push('tileColours');
   if (typeof g.shuffleColours !== 'boolean') p.push('shuffleColours');
@@ -115,6 +116,7 @@ const gameOf = n => record({
   treasure: rowOf(count, n),
   keepMana: rowOf(fc.boolean(), n),
   turns: fc.constantFrom(...turnModes),
+  passButton: fc.constantFrom(...passButtons),
   turn: record({ first: seat(n), active: seat(n), round }),
   tileColours: fc.constantFrom(...tileSetOrder),
   shuffleColours: fc.boolean(),
@@ -303,7 +305,7 @@ test('node: a starting life outside 1-999 loads as 40, and keeps the scores (SET
 });
 
 test('node: scores for no known board start the default board and keep the settings', () => {
-  const settings = { startingLife: 30, keepAwake: false, turns: 'rounds', badgeSize: 'large', style: 'glass', tileColours: 'jewel', manaPool: true };
+  const settings = { startingLife: 30, keepAwake: false, turns: 'rounds', passButton: 'tile', badgeSize: 'large', style: 'glass', tileColours: 'jewel', manaPool: true };
   for (const scores of [undefined, [], [40], [1, 2, 3, 4, 5, 6, 7], 'x', { length: 4 }]) {
     const g = load(JSON.stringify({ ...settings, scores, colors: [5, 4, 3, 2], monarch: 1 }));
     assert.deepEqual(gameProblems(g), []);
@@ -312,6 +314,17 @@ test('node: scores for no known board start the default board and keep the setti
     assert.equal(g.monarch, null);
     for (const [key, value] of Object.entries(settings)) assert.equal(g[key], value, key);
   }
+});
+
+test('node: the Pass button is shared by default, on each tile only when saved so, and shared for anything else', () => {
+  assert.deepEqual(passButtons, ['shared', 'tile']);
+  assert.equal(load(JSON.stringify({ scores: [40, 40] })).passButton, 'shared', 'a save from before the setting');
+  assert.equal(load(null).passButton, 'shared', 'no save');
+  assert.equal(load(JSON.stringify({ scores: [40, 40], passButton: 'tile' })).passButton, 'tile');
+  for (const passButton of [null, 7, true, '', 'Tile', 'corner', 'pill', ['tile'], { tile: true }]) {
+    assert.equal(load(JSON.stringify({ scores: [40, 40], passButton })).passButton, 'shared', `passButton ${json(passButton)}`);
+  }
+  assert.ok(settingsFields.includes('passButton') && !historyFields.includes('passButton'), 'a setting, so changing it is no undo step');
 });
 
 test('node: the dice ledger loads only rolls that fit, the newest 50, and a save from before it gets a d20 and no rolls', () => {

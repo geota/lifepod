@@ -143,7 +143,7 @@ async function checkStrip(t, engine) {
 // restores what it emptied. With auto-empty off, pools survive a pass.
 async function checkAutoEmpty(t, engine) {
   const pools = [[2, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 3, 0, 1], [0, 0, 0, 0, 0, 0]];
-  const page = await openPage(t, engine, { clock: true, game: savedGame(4, { manaPool: true, pools, turns: 'turns', turn: { first: 0, active: 0, round: 1 } }) });
+  const page = await openPage(t, engine, { clock: true, game: savedGame(4, { manaPool: true, pools, turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 1 } }) });
   // The active player's Pass stays in its corner beside the strip, since it never gives way.
   assert.ok(await tile(page, 1).locator('.near-edge > .pass-button.pass').isVisible(), 'the Pass shows in its corner');
   assert.equal(await page.locator('.mana-strip .pass-button').count(), 0, 'no Pass moves into a strip');
@@ -273,7 +273,7 @@ function busyManaGame(count, pool, extra = {}) {
     poison: zero.map((_, i) => (i % 2 ? 3 : 7)), casts: zero.map(() => 2), energy: zero.map((_, i) => i + 1),
     identities: ['WUB', 'UG', 'RW', 'BRG', 'WUBRG', 'BG'].slice(0, count),
     identity: { show: { indicator: true, symbol: false, name: true }, background: 'symbol' },
-    turns: 'turns', turn: { first: 0, active: 0, round: 6 }, monarch: 1,
+    turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 6 }, monarch: 1,
     commanderDamage: Array.from({ length: count }, (_, defender) => Array.from({ length: count }, (_, attacker) => (defender === attacker ? 0 : [16, 12, 8, 5, 3, 1][attacker]))),
     manaPool: true, pools: Array(count).fill(pool), treasure: zero.map((_, i) => [0, 3, 12, 0, 0, 0][i]), ...extra,
   });
@@ -390,7 +390,7 @@ async function checkStripClear(t, engine) {
           const view = `${width} × ${height}, ${count} players, ${colours}${turn ? ', Pass' : ''}`;
           const game = savedGame(count, {
             manaPool: true, pools: Array(count).fill(pool), counters: { commander: true, poison: true }, poison: Array(count).fill(9),
-            ...(turn ? { turns: 'turns', turn: { first: 0, active: 0, round: 12 } } : {}),
+            ...(turn ? { turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 12 } } : {}),
           });
           const page = await openPage(t, engine, { viewport: { width, height }, game });
           assert.deepEqual(await stripProblems(page), [], `${view}: every strip is clear of the totals, glyphs and near rows`);

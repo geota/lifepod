@@ -41,7 +41,7 @@ dialog#settings.fs
 | Section | Contents, in order |
 |---|---|
 | **Game** | Players **[STYLE Q4]**; Starting life **[STYLE Q5]**; then a footer row with **New game** (secondary button) and **Keep awake** (switch row) side by side. *As built (§11):* New game is in the header, and Keep awake has the footer to itself, across the card. *As built (MANA-UNDO-SPEC §6.6, 24 November 2026):* a **History** row button beside Keep awake opens the History sheet over settings. |
-| **Track** | Eight switch rows (Commander, Poison, Energy, Experience, Rad, Mana pool, Monarch, Initiative), two to a line; Turns (Off · Rounds · Turn by turn); "Empty mana pools when the turn passes", shown only while Mana pool is on and Turns isn't Off. *As built (MANA-SPEC-v2, 26 November 2026):* Mana pool is renamed **Mana and Treasure**, since it also turns on Treasure; it's still `game.manaPool`, and the pill's button and Track's tab still say "Mana pool". Turning "Empty mana pools when the turn passes" on or off redraws the tiles, since Keep's lock shows only while pools can empty. |
+| **Track** | Eight switch rows (Commander, Poison, Energy, Experience, Rad, Mana pool, Monarch, Initiative), two to a line; Turns (Off · Rounds · Turn by turn); "Empty mana pools when the turn passes", shown only while Mana pool is on and Turns isn't Off. *As built (MANA-SPEC-v2, 26 November 2026):* Mana pool is renamed **Mana and Treasure**, since it also turns on Treasure; it's still `game.manaPool`, and the pill's button and Track's tab still say "Mana pool". Turning "Empty mana pools when the turn passes" on or off redraws the tiles, since Keep's lock shows only while pools can empty. *As built (30 November 2026):* **Pass button** (Shared · On each tile, SPEC §8) under Turns, shown only while Turns isn't Off, with a note under it that says what the choice does; changing it redraws the tiles at once. |
 | **Identity** | Show on tiles (three compact switches: Indicator, Symbol, Name); Background (Symbol · Default · Off); the note line; **Choose identities** (board action) |
 | **Table** | **Colours** and **Rotate seats** (board actions), side by side; then, added after the build, Style (§9), Tile colours (§7) and Badge size (§10). *As built:* Style, Tile colours, Shuffle tile colours each game (§11) and Badge size come first, and the two board actions last. |
 | **Reminders** | Turn reminders, Pass-it-on hints and Gesture hints, compact switch rows (§8) |
@@ -58,7 +58,7 @@ dialog#settings.fs
 
 ## 3. Layout
 
-> **As built (§7):** two columns whenever the window is at least 620px wide, portrait tablets included, not only in landscape. In one column, only Turns and Background put their label beside the control; the sliders and Show on tiles keep it above at every width.
+> **As built (§7):** two columns whenever the window is at least 620px wide, portrait tablets included, not only in landscape. In one column, only Turns, the Pass button and Background put their label beside the control; the sliders and Show on tiles keep it above at every width.
 
 | Viewport | Layout |
 |---|---|
@@ -104,7 +104,7 @@ While a change is pending:
 
 ### Instant settings
 
-- Track switches, Turns, auto-empty, Show on tiles, Background, the Reminders switches and Keep awake save the moment they change, as today.
+- Track switches, Turns, the Pass button, auto-empty, Show on tiles, Background, the Reminders switches and Keep awake save the moment they change, as today.
 - *As built (24 November 2026):* the Track switches and Turns decide how many buttons the board's pill holds, so on a small board turning one on can fold commander damage, counters and mana into one Track button, and turning one off can bring them back, as soon as it changes (SPEC.md §14). Settings isn't a board mode, so the pill changes under it.
 - Turns going from Off to on doesn't open "Who goes first?" while settings is open; it opens when settings closes (SPEC §8).
 

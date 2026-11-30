@@ -468,6 +468,16 @@
                   <button type="button" data-turns="turns"><span class="icon mana-icon" data-glyph="untap" aria-hidden="true"></span>Turn by turn</button>
                 </div>
               </div>
+              <!-- Shown only while Turns isn't Off. Shared: the pill's round button is the Pass. On each tile: the active
+                   tile also has a Pass in its near-right corner (design/polish/PASS-SPEC.md). -->
+              <div class="setting-row" id="pass-button-row" hidden>
+                <span class="setting-label" id="pass-button-label">Pass button</span>
+                <div class="segmented" id="pass-button-choices" role="group" aria-labelledby="pass-button-label" aria-describedby="pass-button-note">
+                  <button type="button" data-pass-button="shared">Shared</button>
+                  <button type="button" data-pass-button="tile">On each tile</button>
+                </div>
+              </div>
+              <p class="sheet-note" id="pass-button-note" aria-live="polite" hidden></p>
               <!-- Shown only while Mana and Treasure is on and Turns isn't Off. -->
               <label class="switch-row wide-switch" id="auto-empty-row" hidden>
                 <svg class="icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M216,204H141l86.84-86.84a28,28,0,0,0,0-39.6L186.43,36.19a28,28,0,0,0-39.6,0L28.19,154.82a28,28,0,0,0,0,39.6l30.06,30.07A12,12,0,0,0,66.74,228H216a12,12,0,0,0,0-24ZM163.8,53.16a4,4,0,0,1,5.66,0l41.38,41.38a4,4,0,0,1,0,5.65L160,151l-47-47ZM71.71,204,45.16,177.45a4,4,0,0,1,0-5.65L96,121l47,47-36,36Z"/></svg><span class="nav-label">Empty mana pools when the turn passes</span>

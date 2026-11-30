@@ -104,6 +104,7 @@ dialog[open], dialog[open]::backdrop { transition: opacity var(--motion) var(--e
 :is(.fs-gamefoot, .fs-switches, .compact-switches, .fs-actions) { position: relative; }
 :is(.fs-gamefoot, .fs-switches, .compact-switches, .fs-actions)::after { position: absolute; inset: auto 0 0; height: 1px; content: ''; background: var(--group-end); pointer-events: none; }
 .setting-row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: var(--space-1); }
+.setting-row[hidden] { display: none; }
 .setting-label { font-size: var(--type-label); font-weight: var(--weight-semibold); color: var(--text-soft); }
 
 /* Segmented choice: a connected group of equal 44px segments, 8px inner corners and 22px outer ones. The chosen

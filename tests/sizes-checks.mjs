@@ -52,7 +52,7 @@ function busyGame(count, style) {
     identities: ['WUBRG', 'UB', 'R', 'BG', 'WUR', 'RG'].slice(0, count),
     commanderDamage: Array.from({ length: count }, (_, defender) => Array.from({ length: count }, (_, attacker) =>
       (defender === attacker ? 0 : [21, 16, 12, 8, 3][(defender + attacker) % 5]))),
-    turns: 'turns', turn: { first: 0, active: 1, round: 3 },
+    turns: 'turns', passButton: 'tile', turn: { first: 0, active: 1, round: 3 },
     manaPool: true, pools: Array.from({ length: count }, (_, i) => (i === 0 ? [0, 0, 0, 3, 0, 1] : [0, 0, 0, 0, 0, 0])),
     treasure: Array.from({ length: count }, (_, i) => (i === 2 ? 12 : 0)), keepMana: Array.from({ length: count }, (_, i) => i === 0),
   };
@@ -305,7 +305,7 @@ async function checkPill(t, engine, style, screens) {
 // and Player 2 turned twice with its near row (its identity chip); both stay in full view beside the pill.
 async function checkRotatedClearance(t, engine, style) {
   const game = {
-    ...busyGame(2, style), rotations: [1, 2], counters: { commander: true }, turns: 'rounds', turn: { first: 0, active: 0, round: 9 },
+    ...busyGame(2, style), rotations: [1, 2], counters: { commander: true }, turns: 'rounds', passButton: 'tile', turn: { first: 0, active: 0, round: 9 },
     manaPool: false, identities: ['WR', 'UBRG'], identity: { show: { name: true }, background: 'default', version: 2 },
   };
   const page = await openPage(t, engine, { orientation: 90, game });

@@ -407,9 +407,9 @@ test('webkit: a life press under half a second is a tap, and a hold counts at ha
 async function checkPassClearOfDisc(t, engine) {
   const page = await openPage(t, engine, { viewport: { width: 952, height: 427 } });
   const turnStates = {
-    pass: { turns: 'turns', turn: { first: 0, active: 0, round: 3 } },
-    start: { turns: 'turns', turn: { first: null, active: null, round: 1 } },
-    round: { turns: 'rounds', turn: { first: 0, active: null, round: 3 } },
+    pass: { turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 3 } },
+    start: { turns: 'turns', passButton: 'tile', turn: { first: null, active: null, round: 1 } },
+    round: { turns: 'rounds', passButton: 'tile', turn: { first: 0, active: null, round: 3 } },
   };
   const problems = [];
   const shown = new Set();

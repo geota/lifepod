@@ -145,7 +145,7 @@ for (const [name, engine] of Object.entries(engines)) {
   test(`${name}: another count on the same tile, a turn pass or a mode breaks a burst`, async (t) => {
     const page = await openPage(t, engine, {
       clock: true,
-      game: savedGame(4, { manaPool: true, pools: [[0, 0, 0, 3, 0, 0], ...Array(3).fill([0, 0, 0, 0, 0, 0])], turns: 'rounds', turn: { first: 1, active: null, round: 1 }, autoEmpty: false }),
+      game: savedGame(4, { manaPool: true, pools: [[0, 0, 0, 3, 0, 0], ...Array(3).fill([0, 0, 0, 0, 0, 0])], turns: 'rounds', passButton: 'tile', turn: { first: 1, active: null, round: 1 }, autoEmpty: false }),
     });
     // The life buttons under a strip ignore touches for stripHoldTime after a spend, which is inside the merge window.
     await subtract(page, 1).tap();
@@ -168,7 +168,7 @@ for (const [name, engine] of Object.entries(engines)) {
   test(`${name}: a player going out and the handoff it causes are one step, and Undo brings both back`, async (t) => {
     const page = await openPage(t, engine, {
       clock: true,
-      game: savedGame(4, { scores: [40, 2, 40, 40], counters: { monarch: true }, monarch: 1, turns: 'turns', turn: { first: 0, active: 0, round: 1 } }),
+      game: savedGame(4, { scores: [40, 2, 40, 40], counters: { monarch: true }, monarch: 1, turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 1 } }),
     });
     await subtract(page, 2).tap();
     await subtract(page, 2).tap();
@@ -189,7 +189,7 @@ for (const [name, engine] of Object.entries(engines)) {
   test(`${name}: turn passes, step backs, spends, the eraser and "Who goes first?" each undo and redo`, async (t) => {
     const page = await openPage(t, engine, {
       clock: true,
-      game: savedGame(4, { manaPool: true, pools: [[1, 0, 0, 2, 0, 0], [0, 0, 0, 0, 1, 0], ...Array(2).fill([0, 0, 0, 0, 0, 0])], turns: 'turns', turn: { first: 0, active: 0, round: 1 } }),
+      game: savedGame(4, { manaPool: true, pools: [[1, 0, 0, 2, 0, 0], [0, 0, 0, 0, 1, 0], ...Array(2).fill([0, 0, 0, 0, 0, 0])], turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 1 } }),
     });
     await tile(page, 1).locator('.pass-button').tap();
     assert.deepEqual([(await saved(page)).turn.active, (await saved(page)).pools[0]], [1, [0, 0, 0, 0, 0, 0]], 'the pass empties the pools');
@@ -410,7 +410,7 @@ for (const [name, engine] of Object.entries(engines)) {
   // inside the board's short side, 48px elsewhere; the toast's Redo is a 64 × 44 target inside its tile.
   // On the smallest phone the pill takes Track (design/polish/PILL-SPEC.md, as built) rather than 44px buttons.
   test(`${name}: Undo's pill fits at full size on the smallest phone, and the toast's Redo is a whole target`, async (t) => {
-    const busy = { counters: { commander: true, poison: true, monarch: true }, manaPool: true, turns: 'rounds', turn: { first: 0, active: null, round: 1 } };
+    const busy = { counters: { commander: true, poison: true, monarch: true }, manaPool: true, turns: 'rounds', passButton: 'tile', turn: { first: 0, active: null, round: 1 } };
     for (const [width, height, count, expected] of [[568, 320, 2, 48], [640, 360, 2, 48], [568, 320, 4, 48], [952, 427, 2, 48]]) {
       const page = await openPage(t, engine, { clock: true, viewport: { width, height }, orientation: 90, game: savedGame(count, busy) });
       const pill = await page.locator('#board-controls').evaluate((controls) => {
@@ -513,7 +513,7 @@ async function checkDeltaPlace(t, engine) {
       commanderDamage: zero.map((_, d) => zero.map((__, a) => (a === d ? 0 : 3 + a))),
       manaPool: mana, pools: zero.map((_, i) => [0, i % 2, 0, (i + 1) % 2, 0, 0]), treasure: zero.map(() => 2),
       // Player 3's turn (Player 2's with two players), so the Pass is in a corner, by the two-digit delta where there is one.
-      turns: 'turns', turn: { first: 0, active: Math.min(2, count - 1), round: 2 },
+      turns: 'turns', passButton: 'tile', turn: { first: 0, active: Math.min(2, count - 1), round: 2 },
     }));
     // Two taps on every tile, and twelve on the third, for a two-digit delta.
     for (let number = 1; number <= count; number++) {

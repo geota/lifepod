@@ -37,7 +37,7 @@ const strips = page => page.locator('.mana-strip').evaluateAll(rows => rows.map(
 function treasureGame(extra = {}) {
   return savedGame(4, {
     manaPool: true, counters: { poison: true, rad: true, monarch: true }, poison: [1, 0, 0, 0], rad: [2, 0, 0, 0], monarch: 0,
-    turns: 'turns', turn: { first: 0, active: 0, round: 1 }, colors: [0, 1, 2, 3], tileColours: 'classic', ...extra,
+    turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 1 }, colors: [0, 1, 2, 3], tileColours: 'classic', ...extra,
   });
 }
 
@@ -277,7 +277,7 @@ for (const [name, engine] of Object.entries(engines)) {
     assert.deepEqual([fresh.treasure, fresh.keepMana], [[0, 0, 0, 0], [false, false, false, false]]);
 
     // A save from before Treasure: no chips, nobody's pool kept, and its history still works.
-    const old = savedGame(4, { manaPool: true, pools: [[1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]], turns: 'rounds',
+    const old = savedGame(4, { manaPool: true, pools: [[1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]], turns: 'rounds', passButton: 'tile',
       history: { v: 1, at: 1, base: 1, steps: [{ t: 0, d: { pools: { 0: { 0: [0, 1] } } } }] } });
     await seedGame(page, old);
     assert.equal(await page.locator('.strip-token').count(), 0);

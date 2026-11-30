@@ -17,7 +17,7 @@ function busyGame(extra = {}) {
     poison: [0, 1, 7, 10], casts: [1, 2, 0, 0], energy: [2, 0, 0, 0], experience: [0, 0, 1, 0], rad: [0, 0, 0, 2],
     identities: ['WUBRG', 'UB', 'R', 'BG'],
     commanderDamage: [[0, 3, 0, 0], [0, 0, 4, 0], [5, 0, 0, 0], [0, 0, 0, 0]],
-    turns: 'turns', turn: { first: 0, active: 1, round: 3 },
+    turns: 'turns', passButton: 'tile', turn: { first: 0, active: 1, round: 3 },
     manaPool: true, pools: [[0, 1, 0, 3, 0, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]],
     ...extra,
   };

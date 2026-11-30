@@ -50,7 +50,7 @@ async function setTurns(page, label) {
 // The round goes up only when play comes back round to the first player.
 async function checkPlayOrder(t, engine) {
   for (const count of [2, 3, 4, 5, 6]) {
-    const page = await openPage(t, engine, { clock: true, game: savedGame(count, { turns: 'turns', turn: { first: 0, active: 0, round: 1 } }) });
+    const page = await openPage(t, engine, { clock: true, game: savedGame(count, { turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 1 } }) });
     const seen = [await active(page)];
     const rounds = [(await saved(page)).turn.round];
     for (let pass = 0; pass < count + 1; pass++) {
@@ -67,7 +67,7 @@ async function checkPlayOrder(t, engine) {
 // The active tile's chip passes the turn too, and a hold steps back one turn, also across a round. Players who are
 // out are skipped, and the round still goes up when play passes a first player who is out.
 async function checkTurnByTurn(t, engine) {
-  const page = await openPage(t, engine, { clock: true, game: savedGame(4, { turns: 'turns', turn: { first: 1, active: 1, round: 1 } }) });
+  const page = await openPage(t, engine, { clock: true, game: savedGame(4, { turns: 'turns', passButton: 'tile', turn: { first: 1, active: 1, round: 1 } }) });
   assert.deepEqual(await chips(page), [[], ['went first', 'pass'], [], []]);
   assert.equal(await active(page), 2);
   assert.deepEqual(await pillRound(page), ['1', '1'], 'the pill shows the round twice');
@@ -121,7 +121,7 @@ async function checkTurnByTurn(t, engine) {
 
 // Rounds: the first player's flag carries the round. Tap for the next round, hold to go back, never below 1.
 async function checkRounds(t, engine) {
-  const page = await openPage(t, engine, { clock: true, game: savedGame(4, { turns: 'rounds', turn: { first: 1, active: null, round: 1 } }) });
+  const page = await openPage(t, engine, { clock: true, game: savedGame(4, { turns: 'rounds', passButton: 'tile', turn: { first: 1, active: null, round: 1 } }) });
   assert.deepEqual(await chips(page), [[], ['flag 1'], [], []], 'the first player’s flag shows the round');
   assert.equal(await active(page), null, 'no active tile in Rounds');
   const flag = page.locator('.pass-button.round');
@@ -163,6 +163,8 @@ async function checkWhoGoesFirst(t, engine) {
   // Off → on asks, once settings has closed.
   await button(page, 'Settings').tap();
   await page.locator('#turn-choices').getByRole('button', { name: 'Turn by turn', exact: true }).tap();
+  // The Pass on each tile, so this game shows Start, Pass and the Rounds flag in the tiles' corners.
+  await page.locator('#pass-button-choices').getByRole('button', { name: 'On each tile', exact: true }).tap();
   await page.clock.runFor(100);
   assert.equal(await mode(page), null, 'not while settings is open');
   await page.locator('#save-setup').tap();
@@ -259,7 +261,7 @@ for (const [name, engine] of Object.entries(engines)) {
 // Skipping "Who goes first?" leaves no first player and round 1 (SPEC §8), also when Turns goes from Off to on in a game
 // whose round had moved on without a first player (SPEC-COMPLIANCE B5). ✕, Escape and Android back all skip.
 async function checkSkipResetsRound(t, engine) {
-  const game = savedGame(4, { turns: 'rounds', turn: { first: null, active: null, round: 1 } });
+  const game = savedGame(4, { turns: 'rounds', passButton: 'tile', turn: { first: null, active: null, round: 1 } });
   const page = await openPage(t, engine, { clock: true, game });
   for (const skip of [() => button(page, 'Skip').tap(), () => page.keyboard.press('Escape'), () => page.evaluate(() => window.closeOpenDialog())]) {
     await seedGame(page, game);
@@ -286,14 +288,14 @@ for (const [name, engine] of Object.entries(engines)) {
 // The last round, 999 (maxRound): play holds rather than start round 1000, and records no step, so a step back, even
 // after a relaunch, takes exactly one (LOGIC-AND-STATIC L3).
 async function checkLastRound(t, engine) {
-  const page = await openPage(t, engine, { clock: true, game: savedGame(4, { turns: 'rounds', turn: { first: 0, active: null, round: 999 } }) });
+  const page = await openPage(t, engine, { clock: true, game: savedGame(4, { turns: 'rounds', passButton: 'tile', turn: { first: 0, active: null, round: 999 } }) });
   await page.locator('#round-button').tap();
   assert.equal((await saved(page)).turn.round, 999, 'Rounds holds at 999');
   await page.locator('#round-back').evaluate(back => back.click());
   assert.equal((await saved(page)).turn.round, 998, 'and one step back is one round');
 
   // Turn by turn: P3 is last in play order (P1, P2, P4, P3), so passing would start round 1000.
-  await seedGame(page, savedGame(4, { turns: 'turns', turn: { first: 0, active: 2, round: 999 } }));
+  await seedGame(page, savedGame(4, { turns: 'turns', passButton: 'tile', turn: { first: 0, active: 2, round: 999 } }));
   await tile(page, 3).locator('.pass-button.pass').tap();
   assert.deepEqual((await saved(page)).turn, { first: 0, active: 2, round: 999 }, 'play holds on the last player of the last round');
   await page.locator('#round-back').evaluate(back => back.click());
@@ -364,11 +366,11 @@ test('chromium: saved turns are checked when a game loads', async (t) => {
   assert.deepEqual(await load(base), { chips: [[], [], [], []], pill: false, round: '1' }, 'an old save loads with Turns off');
   assert.deepEqual(await load({ ...base, turns: 'sometimes', turn: { first: 2, active: 2, round: 3 } }),
     { chips: [[], [], [], []], pill: false, round: '3' }, 'a mode that isn’t one of the three is Off');
-  assert.deepEqual(await load({ ...base, turns: 'turns', turn: { first: 2, active: 1.5, round: 4 } }),
+  assert.deepEqual(await load({ ...base, turns: 'turns', passButton: 'tile', turn: { first: 2, active: 1.5, round: 4 } }),
     { chips: [['start'], ['start'], ['went first', 'start'], ['start']], pill: true, round: '4' }, 'a bad active seat is nobody');
-  assert.deepEqual(await load({ ...base, turns: 'rounds', turn: { first: 4, active: 1, round: 'x' } }),
+  assert.deepEqual(await load({ ...base, turns: 'rounds', passButton: 'tile', turn: { first: 4, active: 1, round: 'x' } }),
     { chips: [[], [], [], []], pill: true, round: '1' }, 'a seat off the board is nobody, and a bad round is 1');
-  assert.deepEqual(await load({ ...base, turns: 'rounds', turn: { first: 0, round: 1000 } }),
+  assert.deepEqual(await load({ ...base, turns: 'rounds', passButton: 'tile', turn: { first: 0, round: 1000 } }),
     { chips: [['flag 1'], [], [], []], pill: true, round: '1' }, 'a round past 999 is 1');
   // The first change saves the checked turn.
   await page.locator('#round-button').tap();
@@ -378,7 +380,7 @@ test('chromium: saved turns are checked when a game loads', async (t) => {
 // "Back one turn" is hidden beside the pill's round button for keyboards and screen readers, and shows as a ‹ button
 // there while it has keyboard focus (design/polish/FINAL-REVIEW.md #12).
 async function checkBackFocus(t, engine) {
-  const page = await openPage(t, engine, { game: savedGame(4, { turns: 'turns', turn: { first: 0, active: 1, round: 3 } }) });
+  const page = await openPage(t, engine, { game: savedGame(4, { turns: 'turns', passButton: 'tile', turn: { first: 0, active: 1, round: 3 } }) });
   const look = () => page.locator('#round-back').evaluate((back) => {
     const box = back.getBoundingClientRect();
     const pill = document.querySelector('#board-controls').getBoundingClientRect();
@@ -413,7 +415,7 @@ test('webkit: back one turn shows while it has keyboard focus', t => checkBackFo
 // pass (docs/review/ARCHITECTURE.md B2). The press and the pass are dispatched together, so no timing is involved
 // until the hold delay has passed.
 async function checkOrphanedChipPress(t, engine) {
-  const page = await openPage(t, engine, { clock: true, game: savedGame(4, { turns: 'turns', turn: { first: 0, active: 0, round: 1 } }) });
+  const page = await openPage(t, engine, { clock: true, game: savedGame(4, { turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 1 } }) });
   assert.equal(await active(page), 1);
   await page.evaluate(() => {
     document.querySelector('.player:nth-child(1) .pass-button').dispatchEvent(new PointerEvent('pointerdown', { button: 0, pointerId: 9, isPrimary: true, bubbles: true }));
@@ -453,7 +455,7 @@ async function checkAskFirstAfterMode(t, engine) {
 // Passing the turn from the keyboard keeps focus on the turn: on the Pass that now has it, or on the flag in Rounds
 // (docs/review/ARCHITECTURE.md B5).
 async function checkChipFocus(t, engine) {
-  const page = await openPage(t, engine, { game: savedGame(4, { turns: 'turns', turn: { first: 0, active: 0, round: 1 } }) });
+  const page = await openPage(t, engine, { game: savedGame(4, { turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 1 } }) });
   const focused = () => page.evaluate(() => {
     const node = document.activeElement;
     const player = node.closest('.player');
@@ -506,7 +508,7 @@ const passLoads = {
   floating: count => ({ ...passLoads.everything(count), manaPool: true, pools: Array(count).fill([2, 1, 0, 3, 0, 1]), treasure: Array(count).fill(2) }),
 };
 const passSizes = [[952, 427], [852, 393], [640, 360], [568, 320], [1366, 1024]];
-const passGame = (count, load) => savedGame(count, { turns: 'turns', turn: { first: 1, active: 0, round: 12 }, ...passLoads[load](count) });
+const passGame = (count, load) => savedGame(count, { turns: 'turns', passButton: 'tile', turn: { first: 1, active: 0, round: 12 }, ...passLoads[load](count) });
 
 // What the Pass overlaps on its tile, if anything: a near-row chip, the strip or its folded chip, a reminder, the far
 // row, the total, the "Out" tag or a − or + glyph.
@@ -570,7 +572,7 @@ async function checkPassStays(t, engine) {
 // has a Start there instead, and in Rounds the first player's flag. Its tile keeps room for it on its near row, and
 // only that tile.
 async function checkPassName(t, engine) {
-  const page = await openPage(t, engine, { clock: true, game: savedGame(4, { turns: 'turns', turn: { first: 0, active: 0, round: 2 }, scores: [40, 1, 40, 40] }) });
+  const page = await openPage(t, engine, { clock: true, game: savedGame(4, { turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 2 }, scores: [40, 1, 40, 40] }) });
   const pass = page.locator('.pass-button.pass');
   const shows = () => page.locator('.player').evaluateAll(players => players.map(player => [player.dataset.pass ?? '', player.querySelectorAll('.pass-button').length]));
   assert.deepEqual(await shows(), [['pass', 1], ['', 0], ['', 0], ['', 0]], 'only the active tile has a Pass');
@@ -589,16 +591,16 @@ async function checkPassName(t, engine) {
   assert.notEqual(room[3], '0px', 'the holder’s near row keeps room for the Pass');
   assert.deepEqual(room.slice(0, 3), ['0px', '0px', '0px'], 'no other row does');
   // Nobody's turn yet: Start on every tile of a player still in. Rounds: the first player's flag and the round.
-  await seedGame(page, savedGame(4, { turns: 'turns', turn: { first: null, active: null, round: 1 }, scores: [40, 0, 40, 40] }));
+  await seedGame(page, savedGame(4, { turns: 'turns', passButton: 'tile', turn: { first: null, active: null, round: 1 }, scores: [40, 0, 40, 40] }));
   assert.deepEqual(await shows(), [['start', 1], ['', 0], ['start', 1], ['start', 1]], 'Start for every player still in');
-  await seedGame(page, savedGame(4, { turns: 'rounds', turn: { first: 2, active: null, round: 7 } }));
+  await seedGame(page, savedGame(4, { turns: 'rounds', passButton: 'tile', turn: { first: 2, active: null, round: 7 } }));
   assert.deepEqual(await shows(), [['', 0], ['', 0], ['round', 1], ['', 0]], 'the first player’s flag in Rounds');
   assert.equal(await page.locator('.pass-button.round').textContent(), '7');
   // The last round holds rather than pass the first player's seat, so the Pass doesn't name anyone.
-  await seedGame(page, savedGame(4, { turns: 'turns', turn: { first: 0, active: 2, round: 999 } }));
+  await seedGame(page, savedGame(4, { turns: 'turns', passButton: 'tile', turn: { first: 0, active: 2, round: 999 } }));
   assert.equal(await page.locator('.pass-button').getAttribute('aria-label'), 'Pass the turn');
   // A board mode hides it with the rows.
-  await seedGame(page, savedGame(4, { turns: 'turns', turn: { first: 0, active: 0, round: 1 }, counters: { poison: true } }));
+  await seedGame(page, savedGame(4, { turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 1 }, counters: { poison: true } }));
   await page.getByRole('button', { name: 'Counters', exact: true }).tap();
   assert.ok(await page.locator('.pass-button').isHidden(), 'counters mode hides it with the rows');
   await button(page, 'Cancel').tap();

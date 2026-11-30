@@ -1,6 +1,14 @@
 # A "Pass" button that stays in one place: design spec
 
-**Status:** proposal, 29 November 2026, against main `4e5ca70`. These are mock-ups only, and nothing in `web/` changed.
+**As built:**
+
+- **alpha.22** shipped option A (§3, §7): the Pass in the active tile's near-right corner.
+- **30 November 2026, configurable.** The owner made it a setting, Settings → Track → **Pass button**, shown while Turns isn't Off:
+  - **Shared**, the default: option A's tile button is off in every state (Pass, Start and Rounds' "⚑ round"). The pill's round button is the Pass, as §1 describes it: it shows the round, a tap passes, a hold steps back, and with nobody's turn it asks who goes first. No tile has `data-pass`, so no row keeps `--pass-room` and the board fits as it did before the Pass. The first player keeps the small flag chip in their near row, in Rounds as well as Turn by turn, and the active tile still lifts.
+  - **On each tile**: option A, unchanged.
+  - It's saved as `game.passButton` (`'shared' | 'tile'`), a setting rather than a board field, so changing it is no undo step and a new game keeps it. An unknown value loads as `'shared'`. SPEC.md §8 has the details.
+
+**Status:** proposal, 29 November 2026, against main `4e5ca70`. These were mock-ups only, and nothing in `web/` changed with the proposal.
 
 - The mocks are drawn on the real app by `design-pass/tools/render.mjs` in the session's scratchpad. It uses Playwright with `bypassCSP` over the page `scripts/serve.mjs` serves, as `final-review.mjs` does. The mock Pass is a real button wired to the app's own `stepTurn`, `stepBack` and `startTurn` through `bindStep`. So the tap, hold and pressed frames are the app's behaviour, not drawings, and the badge rows are fitted by the app's own `fit.js`.
 - The review page is `design-pass/index.html` in the same scratchpad, with the images in `img/`. The fit sweep is in `tools/sweep.json`: every reserve at 952 × 427, 852 × 393, 640 × 360, 568 × 320 and 1366 × 1024, 2 to 6 players, on a typical, an everything-on and a mana-floating board.

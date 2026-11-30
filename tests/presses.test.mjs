@@ -69,7 +69,7 @@ async function checkEraserDoubleTap(t, engine) {
 async function checkTurnSurvivesRedraw(t, engine) {
   const page = await openPage(t, engine, {
     clock: true,
-    game: savedGame(4, { turns: 'turns', turn: { first: 0, active: 0, round: 1 }, manaPool: true, pools: [[2, 0, 0, 0, 0, 0], ...Array(3).fill([0, 0, 0, 0, 0, 0])] }),
+    game: savedGame(4, { turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 1 }, manaPool: true, pools: [[2, 0, 0, 0, 0, 0], ...Array(3).fill([0, 0, 0, 0, 0, 0])] }),
   });
   await tile(page, 1).locator('.strip-clear').tap();
   await page.clock.runFor(stripHoldTime - 50);
@@ -138,7 +138,7 @@ async function checkFocusThroughRedraws(t, engine) {
   const page = await openPage(t, engine, {
     clock: true,
     game: savedGame(4, {
-      turns: 'turns', turn: { first: 1, active: 0, round: 1 }, counters: { initiative: true }, initiative: 0,
+      turns: 'turns', passButton: 'tile', turn: { first: 1, active: 0, round: 1 }, counters: { initiative: true }, initiative: 0,
       manaPool: true, pools: [[2, 1, 0, 0, 0, 0], ...Array(3).fill([0, 0, 0, 0, 0, 0])],
     }),
   });
@@ -192,7 +192,7 @@ async function checkLastManaFocus(t, engine) {
 async function checkDoubleTapOnSettings(t, engine) {
   for (const [width, height] of [[952, 427], [841, 701], [1366, 1024]]) {
     const view = `${width} × ${height}`;
-    const page = await openPage(t, engine, { viewport: { width, height }, game: savedGame(4, { turns: 'rounds', style: 'material' }) });
+    const page = await openPage(t, engine, { viewport: { width, height }, game: savedGame(4, { turns: 'rounds', passButton: 'tile', style: 'material' }) });
     const before = await saved(page);
     const box = await button(page, 'Settings').boundingBox();
     const centre = [box.x + box.width / 2, box.y + box.height / 2];

@@ -124,7 +124,7 @@ async function checkFits(t, engine) {
     for (const count of [2, 3, 4, 5, 6]) {
       for (const size of sizes) {
         const view = `${width} × ${height}, ${count} players, ${size}`;
-        const page = await openPage(t, engine, { viewport: { width, height }, game: busyGame(count, size, { turns: 'turns', turn: { first: 0, active: 0, round: 12 } }) });
+        const page = await openPage(t, engine, { viewport: { width, height }, game: busyGame(count, size, { turns: 'turns', passButton: 'tile', turn: { first: 0, active: 0, round: 12 } }) });
         assert.deepEqual(await tileProblems(page, { targets: '.mana-strip:not([hidden]) button:not(.chip), .pass-button', parts: '.badges .chip, .pass-button' }), [], `${view}: every chip and target fits its tile, clear of the pill`);
         assert.deepEqual(await stripProblems(page), [], `${view}: every strip is clear`);
         const covers = await page.evaluate(() => [...document.querySelectorAll('.player')].flatMap((player, index) => {
@@ -156,7 +156,7 @@ function crowdedGame(count, badgeSize, floating) {
     counters: { commander: true, poison: true, energy: true, experience: true, rad: true, monarch: true, initiative: true },
     monarch: 0, initiative: 1, experience: Array(count).fill(10), rad: Array(count).fill(14),
     identities: ['WURG', 'UB', 'UBRG', 'BG', 'WBRG', 'RG'].slice(0, count),
-    turns: 'turns', turn: { first: 0, active: 2, round: 12 },
+    turns: 'turns', passButton: 'tile', turn: { first: 0, active: 2, round: 12 },
     pools: Array.from({ length: count }, (_, i) => (floating || i === 0 ? [1, 0, 2, 3, 0, 1] : [0, 0, 0, 0, 0, 0])),
   });
 }
