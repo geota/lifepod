@@ -27,12 +27,12 @@
     "eslint-plugin-compat": "7.0.2",
     "fast-check": "4.11.0",
     "fontkit": "3.0.0",
-    "globals": "17.14.0",
+    "globals": "17.15.0",
     "mana-font": "1.18.0",
-    "playwright-core": "1.65.1",
-    "stylelint": "18.1.0",
+    "playwright-core": "1.65.2",
+    "stylelint": "18.2.0",
     "stylelint-no-unsupported-browser-features": "8.1.2",
-    "subset-font": "2.9.0",
+    "subset-font": "2.10.0",
     "typescript": "7.0.2"
   },
   "browserslist": [
